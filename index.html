@@ -24,11 +24,14 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .lbl.tm b{color:#f5b942}
 .lbl.ack{border-color:#5cc27a;box-shadow:0 0 0 2px rgba(92,194,122,.35)}
 .lbl.ack::after{content:'\2713';color:#5cc27a;font-weight:700;margin-inline-start:5px}
+.lbl.meet{font-size:10px;padding:2px 6px}
+.lbl.meet small{display:none}
+.lbl.meet .dot{width:6px;height:6px}
 #bubble{position:absolute;top:0;left:0;max-width:250px;background:rgba(20,33,58,.97);border:1px solid var(--acc);color:#fff;border-radius:12px;padding:8px 11px;font-size:12px;line-height:1.45;pointer-events:none;display:none;box-shadow:0 6px 18px rgba(0,0,0,.5);white-space:pre-wrap}
 #bubble b{color:var(--acc);display:block;font-size:10px;margin-bottom:2px}
 #bubble::after{content:'';position:absolute;bottom:-7px;left:50%;margin-left:-7px;border:7px solid transparent;border-top-color:var(--acc);border-bottom:0}
 #spk input{flex:1;min-width:0;font:inherit;font-size:13px;background:#222a38;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px}
-#mlog{position:absolute;inset:8px 8px 96px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;display:none;flex-direction:column;gap:8px;overflow:auto;z-index:7}
+#mlog{position:absolute;inset:8px 8px 96px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;display:none;flex-direction:column;gap:8px;overflow:auto;z-index:9}
 #mlog.open{display:flex}
 #mlog .mh{display:flex;justify-content:space-between;align-items:center}
 #mlog .mi{border:1px solid var(--line);border-radius:10px;padding:8px}
@@ -788,7 +791,7 @@ function paintCatalog(d){
   if(l.onlyFloor&&shown!==l.fl){l.e.style.display='none';return}
   base.project(cam);
   if(base.z>1){l.e.style.display='none';return}
-  l.e.style.display='';l.e.style.transform='translate('+((base.x*.5+.5)*w)+'px,'+((-base.y*.5+.5)*h)+'px) translate(-50%,-100%)';
+  l.e.classList.toggle('meet',!!(l.emp&&l.emp.inMeet&&meeting));l.e.style.display='';l.e.style.transform='translate('+((base.x*.5+.5)*w)+'px,'+((-base.y*.5+.5)*h)+'px) translate(-50%,-100%)';
  });
  if(PREVIEW&&BUB.on&&BUB.el&&BOSS&&BOSS.g.visible){const bv=BOSS.g.position.clone();bv.y+=2.5;bv.project(cam);
   if(bv.z>1){BUB.el.style.display='none'}else{BUB.el.style.display='block';BUB.el.style.transform='translate('+((bv.x*.5+.5)*w)+'px,'+((-bv.y*.5+.5)*h)+'px) translate(-50%,-100%)'}}
