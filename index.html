@@ -649,7 +649,7 @@ const MREC={id:null,ok:true,
   if(this.id){const id=this.id;this.id=null;
    try{await api('meetings?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify({ended_at:new Date().toISOString()})})}catch(e){}
    try{const d=makeDecision(this.lines);
-    await api('decisions',{method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify({meeting_id:id,title:d.title,body:d.body,attendees:this.attendees||0})});
+    await api('meeting_decisions',{method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify({meeting_id:id,title:d.title,body:d.body,attendees:this.attendees||0})});
     this.lastDecision=d;this.decOk=true;if(PREVIEW)toast('القرار اتسجل: '+d.title)}
    catch(e){this.decOk=false;if(PREVIEW)toast('مش قادر أسجل القرار')}}
   this.lines=[]
@@ -708,7 +708,7 @@ const logBtn=mk('button',{textContent:'سجل الاجتماعات',onclick:asyn
  mlg.classList.add('open');mlgB.textContent='بحمّل…';
  try{
   const ms=await api('meetings?select=id,started_at,ended_at,attendees&order=started_at.desc&limit=20');
-  let ds=[];try{ds=await api('decisions?select=meeting_id,title,body&limit=50')}catch(e){}
+  let ds=[];try{ds=await api('meeting_decisions?select=meeting_id,title,body&limit=50')}catch(e){}
   mlgB.innerHTML='';
   if(!ms||!ms.length){mlgB.textContent='مفيش اجتماعات متسجلة لسه';return}
   ms.forEach(function(m){
@@ -731,6 +731,7 @@ const logBtn=mk('button',{textContent:'سجل الاجتماعات',onclick:asyn
  catch(e){mlgB.textContent='مش قادر أجيب السجل'}
 }});
 if(PREVIEW){
+ document.querySelectorAll('.bar .row')[1].appendChild(logBtn);
  const homeBtn=mk('button',{textContent:'مكتبي',onclick:function(){officeView()}});
  document.querySelectorAll('.bar .row')[1].appendChild(homeBtn);
  const propBtn=mk('button',{textContent:'اقترح بوست',onclick:function(){proposePost()}});
