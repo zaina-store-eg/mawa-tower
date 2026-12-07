@@ -334,7 +334,7 @@ const PAL=[0x4c7dff,0x5cc27a,0xf06a6a,0xb28cff,0xff8fc7,0x3fb8a5];
 let pl,pm;
 function stHtml(e,m){return '<span class="dot"></span>'+esc(e.n)+'<small>'+esc(e.r)+(m==='rest'?' · في استراحة':m?' · في اجتماع':' · '+esc(e.st||'شغال'))+'</small>'}
 function slot(fl){for(const p of SL[fl]){if(!E.some(e=>e.fl===fl&&Math.hypot(e.h[0]-p[0],e.h[1]-p[1])<1.1))return p}return null}
-function layoutMeet(){let k=0;E.forEach(e=>{if(e.nm)return;const o=k>=8,a=o?(k-8)/8*Math.PI*2+.39:(k+(PREVIEW?1:0))/8*Math.PI*2,s=o?1.8:1.25;e.meet=new THREE.Vector3(Math.cos(a)*3.1*s,2*H+.1,Math.sin(a)*2.3*s);k++;if(meeting){e.tgt=e.meet.clone();e.cf=2;e.lb.fl=2}})}
+function layoutMeet(){let k=0;E.forEach(e=>{if(e.nm)return;const o=k>=8,a=o?(k-8+(PREVIEW?1:0))/8*Math.PI*2+.39:(k+(PREVIEW?1:0))/8*Math.PI*2,s=o?1.8:1.25;e.meet=new THREE.Vector3(Math.cos(a)*3.1*s,2*H+.1,Math.sin(a)*2.3*s);k++;if(meeting){e.tgt=e.meet.clone();e.cf=2;e.lb.fl=2}})}
 async function addEmp(d){
  if(!isManager())return 'سجل دخول المدير الأول';
  const p=slot(d.fl);if(!p)return 'nospace';
