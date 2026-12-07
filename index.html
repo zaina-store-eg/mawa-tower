@@ -318,7 +318,7 @@ const BOSS=PREVIEW?(function(){
 })():null;
 function bossWalk(wp,tgt,fl){if(!BOSS)return;BOSS.wp=wp;BOSS.tgt=tgt.clone();BOSS.delay=0;BOSS.lb.fl=fl;BOSS.cf=fl}
 function bossEnter(){if(!BOSS)return;
- const head=new THREE.Vector3(3.1*1.25,2*H+.1,0);
+ const head=new THREE.Vector3(4.85,2*H+.1,0);
  bossWalk([{x:BOSS.g.position.x,z:BOSS.g.position.z,f:BOSS.cf},{x:8,z:3,f:BOSS.cf},{x:8,z:3,f:2},{x:DOOR.x,z:DOOR.z,f:2},{x:head.x,z:head.z,f:2}],head,2);
 }
 function bossLeave(){if(!BOSS)return;
