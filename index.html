@@ -783,7 +783,7 @@ function paintCatalog(d){
   if(l.emp&&l.emp.hideLabel){l.e.style.display='none';return}
   if(l.hide){l.e.style.display='none';return}
   if(l.emp&&l.fl===0){l.e.style.display='none';return}
-  if(l.emp){v.copy(l.emp.g.position);v.y+=(l.emp.inMeet?.18:(l.emp.isBoss?2.15:1.7))}else v.copy(l.pos);
+  if(l.emp){v.copy(l.emp.g.position);v.y+=(l.emp.inMeet?.18:(l.emp.isBoss?2.45:1.7))}else v.copy(l.pos);
   if(!l.emp)v.y+=0;
   const base=l.emp?v:v.clone().setY(l.pos.y);
   if(l.fl>shown){l.e.style.display='none';return}
@@ -792,7 +792,7 @@ function paintCatalog(d){
   if(base.z>1){l.e.style.display='none';return}
   l.e.classList.toggle('meet',!!(l.emp&&l.emp.inMeet&&meeting));l.e.style.display='';l.e.style.transform='translate('+((base.x*.5+.5)*w)+'px,'+((-base.y*.5+.5)*h)+'px) translate(-50%,-100%)';
  });
- if(PREVIEW&&BUB.on&&BUB.el&&BOSS&&BOSS.g.visible){const bv=BOSS.g.position.clone();bv.y+=2.75;bv.project(cam);
+ if(PREVIEW&&BUB.on&&BUB.el&&BOSS&&BOSS.g.visible){const bv=BOSS.g.position.clone();bv.y+=3.0;bv.project(cam);
   if(bv.z>1){BUB.el.style.display='none'}else{BUB.el.style.display='block';BUB.el.style.transform='translate('+((bv.x*.5+.5)*w)+'px,'+((-bv.y*.5+.5)*h)+'px) translate(-12%,-100%)'}}
 
  requestAnimationFrame(loop);
