@@ -146,19 +146,30 @@ for(let i=0;i<4;i++){
  shelf(g,0,-6.6,y,3);shelf(g,8.5,-6.6,y,2.5);plant(g,-9,6,y);plant(g,9,6,y);
  label('قسم التسويق',new THREE.Vector3(0,H-.2,-6.6),1,'room');
  // استراحة الموظفين
- box(g,5.4,.06,4,0x2b3550,7.6,y+.03,1.2);
- box(g,1.5,.1,1,0xe9edf5,7.6,y+.45,1.2);box(g,.3,.35,.3,0xcfd6e6,7.6,y+.22,1.2);
- box(g,.28,.28,.28,0xf5b942,7.35,y+.62,1.15);box(g,.24,.22,.24,0x5cc27a,7.85,y+.6,1.3);
- const rp=[];
- for(let k=0;k<10;k++){const o=k>=6,a=o?(k-6)/4*Math.PI*2+.6:k/6*Math.PI*2,sc=o?2.1:1.35;
-  const rx=7.6+Math.cos(a)*1.15*sc,rz=1.2+Math.sin(a)*.95*sc;
-  box(g,.42,.1,.42,0xf5b942,rx,y+.35,rz);box(g,.12,.35,.12,0xcfd6e6,rx,y+.17,rz);
-  rp.push([rx,rz]);}
- window.RESTP=rp;
- box(g,2.2,.9,.6,0xe9edf5,7.6,y+.45,-1.9);box(g,.3,.16,.3,0x3b63d6,7.2,y+1,-1.9);box(g,.3,.16,.3,0xf06a6a,8.0,y+1,-1.9);
- plant(g,5.4,3.3,y);plant(g,9.8,3.3,y);
- label('استراحة الموظفين',new THREE.Vector3(7.6,H-.2,3.5),1,'room');
- restBadge=label('',new THREE.Vector3(7.6,1.9,1.2),1,'tm');restBadge.hide=true;
+ const RX=7.4,RZ=.8;
+ box(g,4.9,.06,5.6,0x2b3350,RX,y+.03,RZ);
+ box(g,4.9,.05,.08,0x4a5a80,RX,y+.06,RZ-2.76);box(g,4.9,.05,.08,0x4a5a80,RX,y+.06,RZ+2.76);
+ box(g,.08,.05,5.6,0x4a5a80,RX-2.41,y+.06,RZ);box(g,.08,.05,5.6,0x4a5a80,RX+2.41,y+.06,RZ);
+ box(g,.08,1.0,.08,0x3a4358,RX-2.0,y+.5,-1.85);box(g,.08,1.0,.08,0x3a4358,RX+2.0,y+.5,-1.85);
+ box(g,4.2,1.02,.07,0x111826,RX,y+1.6,-1.85);
+ {const sg2=new THREE.Mesh(new THREE.PlaneGeometry(2.0,.31),new THREE.MeshBasicMaterial({map:nameTex('استراحة الموظفين')}));
+  sg2.position.set(RX-1.15,y+1.6,-1.8);g.add(sg2);
+  const cc=document.createElement('canvas');cc.width=512;cc.height=256;
+  window.restClockCv=cc;window.restClockTex=new THREE.CanvasTexture(cc);
+  const sp2=new THREE.Mesh(new THREE.PlaneGeometry(1.72,.86),new THREE.MeshBasicMaterial({map:window.restClockTex}));
+  sp2.position.set(RX+1.05,y+1.6,-1.8);g.add(sp2);}
+ box(g,3.4,.32,.95,0x8ea3c6,RX,y+.16,-1.05);
+ box(g,3.4,.62,.16,0x9db1d2,RX,y+.63,-1.46);
+ box(g,.16,.52,.95,0x9db1d2,RX-1.7,y+.42,-1.05);box(g,.16,.52,.95,0x9db1d2,RX+1.7,y+.42,-1.05);
+ [0,1,2].forEach(i=>box(g,1.05,.14,.78,[0xbccae2,0xcdd8ea,0xbccae2][i],RX-1.1+i*1.1,y+.4,-1.02));
+ [[RX-2.0,0.9,1],[RX+2.0,0.9,-1]].forEach(([ax,az,side])=>{box(g,.8,.28,.8,0x9db1d2,ax,y+.14,az);box(g,.8,.48,.14,0x9db1d2,ax,y+.5,az-.38);box(g,.14,.4,.66,0x9db1d2,ax+side*.4,y+.38,az)});
+ box(g,1.7,.1,1.0,0xe9edf5,RX,y+.5,1.5);box(g,.26,.44,.26,0xcfd6e6,RX,y+.24,1.5);
+ box(g,.26,.26,.26,0xf5b942,RX-.32,y+.68,1.4);box(g,.22,.2,.22,0x5cc27a,RX+.3,y+.66,1.55);
+ [[RX-1.4,2.9],[RX-.6,3.2],[RX+.6,3.2],[RX+1.4,2.9],[RX,2.55]].forEach(([px,pz])=>{box(g,.44,.16,.44,0xf5b942,px,y+.33,pz);box(g,.13,.33,.13,0xcfd6e6,px,y+.17,pz)});
+ window.RESTP=[[RX-1.05,.05],[RX,.05],[RX+1.05,.05],[RX-1.7,1.75],[RX+1.7,1.75],[RX-1.4,2.45],[RX-.55,2.75],[RX+.55,2.75],[RX+1.4,2.45],[RX,2.1]];
+ plant(g,RX-2.2,3.2,y);plant(g,RX+2.2,3.2,y);
+ label('استراحة الموظفين',new THREE.Vector3(RX,H-.2,3.4),1,'room');
+ restBadge=label('',new THREE.Vector3(RX,2.85,-1.85),1,'tm');restBadge.hide=true;
 }
 // الدور الثالث: الاجتماعات
 {const g=floors[2],y=.1;
@@ -471,6 +482,21 @@ function endMeeting(){
  document.getElementById('st').innerHTML='الحالة: <b>شغالين</b>';
 }
 const fmtLeft=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+function drawRestClock(){
+ const c=window.restClockCv;if(!c)return;
+ const x=c.getContext('2d'),w=c.width,h=c.height;
+ x.fillStyle='#0b0f16';x.fillRect(0,0,w,h);
+ x.strokeStyle='#f5b942';x.lineWidth=6;x.strokeRect(3,3,w-6,h-6);
+ const l=E.filter(e=>e.inRest);
+ x.textAlign='center';x.textBaseline='middle';
+ x.fillStyle='#f5b942';x.font='700 28px sans-serif';x.fillText('استراحة الموظفين',w/2,40);
+ if(l.length){const next=Math.min.apply(null,l.map(e=>e.restUntil));
+  x.fillStyle='#fff';x.font='700 96px monospace';x.fillText(fmtLeft(next-Date.now()),w/2,122);
+  x.fillStyle='#9fb0cc';x.font='700 28px sans-serif';x.fillText(l.length+' في استراحة',w/2,205);}
+ else{x.fillStyle='#9fb0cc';x.font='700 42px sans-serif';x.fillText('لا يوجد أحد',w/2,120);
+  x.fillStyle='#6b7a96';x.font='700 24px sans-serif';x.fillText('في استراحة الآن',w/2,200);}
+ if(window.restClockTex)window.restClockTex.needsUpdate=true;
+}
 function restBadgeUpdate(){
  const list=E.filter(e=>e.inRest);
  if(!list.length){if(restBadge)restBadge.hide=true;return}
@@ -513,7 +539,7 @@ function endRest(){
  let t=0;E.forEach(e=>{if(e.inRest){sendHome(e,t);t+=200}});
  restUI();
 }
-window.__rest={start:startRest,end:endRest,state:()=>{const l=E.filter(e=>e.inRest);return {n:l.length,left:l.length?Math.min.apply(null,l.map(e=>e.restUntil))-Date.now():0,spots:(window.RESTP||[]).length,names:l.map(e=>e.n)}}};
+window.__rest={start:startRest,end:endRest,byName:(n,d)=>startRest(E.filter(e=>n.indexOf(e.n)>=0),d),state:()=>{const l=E.filter(e=>e.inRest);return {n:l.length,left:l.length?Math.min.apply(null,l.map(e=>e.restUntil))-Date.now():0,spots:(window.RESTP||[]).length,names:l.map(e=>e.n)}}};
 mb.onclick=()=>{meeting?endMeeting():openPicker('meet')};
 rb.onclick=()=>{E.some(e=>e.inRest)?endRest():openPicker('rest')};
 show(3);
