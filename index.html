@@ -114,7 +114,7 @@ for(let i=0;i<4;i++){
  for(let k=0;k<16;k++){const o=k>=8,a=o?(k-8)/8*Math.PI*2+.39:k/8*Math.PI*2,sc=o?1.8:1.25;
   const x=Math.cos(a)*3.1*sc,z=Math.sin(a)*2.3*sc;
   box(g,.55,.12,.55,0x4c7dff,x,y+.45,z);
-  box(g,.55,.62,.09,0x3b63d6,x*1.14,y+.78,z*1.14);
+  box(g,.55,.62,.09,0x3b63d6,x*1.06,y+.78,z*1.06);
   mp.push([x,z]);}
  box(g,6,3,.1,0x10244d,0,y+1.8,-6.8,{emissive:0x1b3a8a});
  label('شاشة العرض',new THREE.Vector3(0,H-.3,-6.8),2,'room');
@@ -394,6 +394,7 @@ function startMeeting(list){
   prev=tm;
   e.inMeet=true;e.delay=t;e.spd=5.2;
   e.wp=[{x:e.g.position.x,z:e.g.position.z,f:e.cf},{x:8,z:3,f:e.cf},{x:8,z:3,f:2},{x:DOOR.x,z:DOOR.z,f:2},{x:e.meet.x,z:e.meet.z,f:2}];
+  e.tgt=new THREE.Vector3(e.meet.x,2*H+.1,e.meet.z);
   e.lb.e.innerHTML=stHtml(e,true)});
  document.getElementById('st').innerHTML='الحالة: <b>اجتماع جاري · '+order.length+'</b>';
 }
@@ -401,7 +402,7 @@ function endMeeting(){
  meeting=false;mb.textContent='ابدأ اجتماع';show(3);
  let t=0;
  E.forEach(e=>{if(e.nm)return;
-  if(e.inMeet){e.delay=t;t+=200;e.spd=5.6;
+  if(e.inMeet){e.delay=t;t+=200;e.spd=5.6;e.tgt=e.home.clone();
    e.wp=[{x:e.g.position.x,z:e.g.position.z,f:e.cf},{x:DOOR.x,z:DOOR.z,f:2},{x:8,z:3,f:2},{x:8,z:3,f:e.fl},{x:e.home.x,z:e.home.z,f:e.fl}]}
   else{e.wp=null;e.tgt=e.home.clone();e.cf=e.fl}
   e.inMeet=false;e.lb.e.innerHTML=stHtml(e,false)});
@@ -427,7 +428,7 @@ const v=new THREE.Vector3();let lastT=0;
    const w=e.wp[0];
    if(e.cf!==w.f){e.cf=w.f;e.g.position.y=w.f*H+.1;e.lb.fl=w.f}
    const dx=w.x-e.g.position.x,dz=w.z-e.g.position.z,d=Math.hypot(dx,dz),step=(e.spd||5)*dt;
-   if(d<=step||d<.06){e.g.position.x=w.x;e.g.position.z=w.z;e.wp.shift();if(!e.wp.length)e.wp=null}
+   if(d<=step||d<.06){e.g.position.x=w.x;e.g.position.z=w.z;e.wp.shift();if(!e.wp.length){e.wp=null;e.tgt.set(w.x,w.f*H+.1,w.z)}}
    else{e.g.position.x+=dx/d*step;e.g.position.z+=dz/d*step;e.g.rotation.y=Math.atan2(dx,dz)}
   }else{
    e.g.position.lerp(e.tgt,.05);e.g.rotation.y=Math.sin(t/900+e.home.x)*.15
