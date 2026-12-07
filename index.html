@@ -788,6 +788,7 @@ function paintCatalog(d){
   const base=l.emp?v:v.clone().setY(l.pos.y);
   if(l.fl>shown){l.e.style.display='none';return}
   if(l.onlyFloor&&shown!==l.fl){l.e.style.display='none';return}
+  if(meeting&&!l.emp&&l.e.classList.contains('room')){l.e.style.display='none';return}
   base.project(cam);
   if(base.z>1){l.e.style.display='none';return}
   l.e.classList.toggle('meet',!!(l.emp&&l.emp.inMeet&&meeting));l.e.style.display='';l.e.style.transform='translate('+((base.x*.5+.5)*w)+'px,'+((-base.y*.5+.5)*h)+'px) translate(-50%,-100%)';
