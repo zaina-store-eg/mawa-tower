@@ -158,7 +158,7 @@ for(let i=0;i<4;i++){
  [-5,5].forEach(x=>{box(g,3,.5,1,0x6b7490,x,y+.25,0);plant(g,x+2,0,y)});
  box(g,2.4,.15,5,0x7c86a3,8,y+.4,3);label('سلّم متحرك',new THREE.Vector3(8,H-.4,3),0,'room');
  MAWA.mall=label('مول Zainastore',new THREE.Vector3(0,H-.2,-5.8),0,'room');
- MAWA.live=label('',new THREE.Vector3(0,H+.7,-5.8),0,'room');MAWA.live.e.style.display='none';MAWA.live.onlyFloor=true;
+ MAWA.live=label('',new THREE.Vector3(0,H+.7,-5.8),0,'room');MAWA.live.e.style.display='none';MAWA.live.onlyFloor=true;window.__mawaLive=MAWA.live.e;window.__mawaDraw=drawShops;
  for(let k=0;k<8;k++){const m=new THREE.Mesh(new THREE.SphereGeometry(.25,8,8),mat(0xcfd6e6));m.position.set(-8+k*2.3,y+.7,2+(k%3));g.add(m)}
 }
 // الدور الثاني: التسويق
@@ -622,20 +622,21 @@ async function fetchLive(){
  return {shops:shops,total:res[0],active:res[1],last:(res[2]&&res[2][0]&&res[2][0].synced_at)||null,ts:Date.now()};
 }
 function paintCatalog(d){
- if(d&&d.shops&&d.shops.length){try{MAWA.drawShops(d.shops)}catch(e){}}
- if(MAWA.live){
+ if(d&&d.shops&&d.shops.length&&window.__mawaDraw){try{window.__mawaDraw(d.shops)}catch(e){}}
+ const live=window.__mawaLive;
+ if(live){
   if(d&&d.total!=null){
    const t=new Date(d.last||d.ts),hh=('0'+t.getHours()).slice(-2),mm=('0'+t.getMinutes()).slice(-2);
-   MAWA.live.e.innerHTML='<b>'+fmtN(d.total)+'</b> منتج · <b>'+fmtN(d.active)+'</b> نشط · آخر تحديث '+hh+':'+mm;
-   MAWA.live.e.style.display='';
-  }else{MAWA.live.e.style.display='none'}
+   live.innerHTML='<b>'+fmtN(d.total)+'</b> منتج · <b>'+fmtN(d.active)+'</b> نشط · آخر تحديث '+hh+':'+mm;
+   live.style.display='';
+  }else{live.style.display='none'}
  }
 }
 (function loadCatalog(){
  let cached=null;
  try{const raw=sessionStorage.getItem(CAT.key);if(raw){const c=JSON.parse(raw);if(c&&c.ts&&(Date.now()-c.ts)<CAT.ttl)cached=c}}catch(e){}
  if(cached){paintCatalog(cached);return}
- fetchLive().then(d=>{if(d.shops.length){paintCatalog(d);try{sessionStorage.setItem(CAT.key,JSON.stringify(d))}catch(e){}}}).catch(()=>{});
+ fetchLive().then(d=>{if(d.shops.length){try{sessionStorage.setItem(CAT.key,JSON.stringify(d))}catch(e){}paintCatalog(d);}}).catch(()=>{});
 })();
 
 (function loop(t){
