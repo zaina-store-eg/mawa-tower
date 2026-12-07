@@ -31,6 +31,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #bubble b{color:var(--acc);display:block;font-size:10px;margin-bottom:2px}
 #bubble::after{content:'';position:absolute;bottom:-7px;left:20px;border:7px solid transparent;border-top-color:var(--acc);border-bottom:0}
 #spk input{flex:1;min-width:0;font:inherit;font-size:13px;background:#222a38;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px}
+#pp{position:absolute;inset:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;display:none;flex-direction:column;gap:8px;overflow:auto;z-index:9}
+#pp.open{display:flex}
 #btoast{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);background:rgba(20,33,58,.95);border:1px solid var(--acc);color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:8}
 #mlog{position:absolute;inset:8px 8px 8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;display:none;flex-direction:column;gap:8px;overflow:auto;z-index:9}
 #mlog.open{display:flex}
@@ -634,16 +636,69 @@ spkGo.onclick=function(){say(spkIn.value);spkIn.value='';spkIn.focus()};
 spkIn.addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();say(spkIn.value);spkIn.value=''}});
 const MREC={id:null,ok:true,
  open:async function(attendees){
-  this.id=null;this.ok=true;
+  this.id=null;this.ok=true;this.lines=[];this.attendees=(attendees||[]).length;this.lastDecision=null;this.decOk=true;
   try{const rows=await api('meetings',{method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify({attendees:attendees||[]})});this.id=(rows&&rows[0]&&rows[0].id)||null}catch(e){this.ok=false}
   sayUI(true);return this.ok},
  state:function(){if(!this.ok)return 'مش قادر أسجل في الداتابيز دلوقتي — الكلام هيتسجل في المتصفح فقط';return this.id?'كلامك بيتسجل في سجل الاجتماعات مع الوقت':'بفتح سجل الاجتماع…'},
  line:async function(text){
+  this.lines.push(text);
   if(this.id){try{await api('meeting_lines',{method:'POST',headers:{'Prefer':'return=minimal'},body:JSON.stringify({meeting_id:this.id,body:text})});spkHint.textContent=this.state();return}catch(e){this.ok=false}}
   try{const k='mawa_offline_lines';const a=JSON.parse(localStorage.getItem(k)||'[]');a.push({t:Date.now(),body:text});localStorage.setItem(k,JSON.stringify(a))}catch(e){}
   spkHint.textContent=this.state()},
- close:async function(){if(this.id){try{await api('meetings?id=eq.'+encodeURIComponent(this.id),{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify({ended_at:new Date().toISOString()})})}catch(e){}}this.id=null}
+ close:async function(){
+  if(this.id){const id=this.id;this.id=null;
+   try{await api('meetings?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify({ended_at:new Date().toISOString()})})}catch(e){}
+   try{const d=makeDecision(this.lines);
+    await api('decisions',{method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify({meeting_id:id,title:d.title,body:d.body,attendees:this.attendees||0})});
+    this.lastDecision=d;this.decOk=true;if(PREVIEW)toast('القرار اتسجل: '+d.title)}
+   catch(e){this.decOk=false;if(PREVIEW)toast('مش قادر أسجل القرار')}}
+  this.lines=[]
+}
 };
+
+function makeDecision(lines){
+ const L=(lines||[]).filter(function(x){return x&&String(x).trim()});
+ const first=L.length?L[0]:'';
+ let title=first.length>70?(first.slice(0,70).replace(/\s+\S*$/,'')+'…'):first;
+ if(!title)title='اجتماع من غير كلام مسجل';
+ const all=L.join(' ');
+ const kw=[[/عرض|خصم|بوست|تسويق|إعلان|كامبين/,'تسويق'],[/مرتب|مكافأ|موظف|توظيف|إجازة/,'موارد بشرية'],[/مخزون|بضاعة|مورد|شراء/,'مشتريات'],[/سعر|تكلفة|ميزانية|فاتورة|إيراد/,'مالية']];
+ let cat='عام';
+ for(let i=0;i<kw.length;i++){if(kw[i][0].test(all)){cat=kw[i][1];break}}
+ const body='قرار اجتماع مجلس الإدارة · '+cat+'\n'+(L.length?L.map(function(l,i){return (i+1)+') '+l}).join('\n'):'—')+'\n\nالمصدر: كلام رئيس مجلس الإدارة في الاجتماع، مسجّل بالقواعد بدون أي موديل مدفوع.';
+ return {title:title,body:body,cat:cat}
+}
+async function proposePost(){
+ let rows=[];
+ try{rows=await api('products?select=id,name,price,old_price,image&active=eq.true&image=not.is.null&order=price.desc&limit=80')}catch(e){toast('مش قادر أجيب المنتجات دلوقتي');return}
+ if(!rows||!rows.length){toast('مفيش منتجات فيها صور');return}
+ let best=rows[0],bestD=-1;
+ rows.forEach(function(r){const d=(r.old_price&&r.price&&r.old_price>r.price)?(r.old_price-r.price)/r.old_price:0;if(d>bestD){bestD=d;best=r}});
+ const body='عرض من Zainastore\n'+best.name+'\nالسعر: '+fmtN(best.price)+' جنيه'+(best.old_price&&best.old_price>best.price?' بدل '+fmtN(best.old_price)+' جنيه':'')+'\nمن كتالوج Zainastore — برج ماوا\n#Zainastore';
+ let id=null;
+ try{const r=await api('post_proposals',{method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify({product_id:String(best.id),product_name:best.name,price:best.price,body:body})});id=(r&&r[0]&&r[0].id)||null}catch(e){toast('مش قادر أحفظ الاقتراح');return}
+ showProposal({id:id,body:body,name:best.name});
+}
+function showProposal(p){
+ let o=document.getElementById('pp');
+ if(!o){o=document.createElement('div');o.id='pp';app.appendChild(o)}
+ o.innerHTML='';
+ const h=document.createElement('div');h.className='mh';
+ h.append(mk('b',{textContent:'بوست مقترح · يوسف رامي (التسويق)'}),mk('button',{textContent:'إغلاق',onclick:function(){o.classList.remove('open')}}));
+ const b=document.createElement('div');b.className='mi';b.style.whiteSpace='pre-wrap';b.textContent=p.body;
+ const st=mk('div',{className:'ln'});st.textContent='الحالة: مستني موافقتك';
+ const ok=mk('button',{textContent:'موافقة',className:'go'});
+ ok.onclick=async function(){
+  try{await api('post_proposals?id=eq.'+encodeURIComponent(p.id),{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify({status:'approved',decided_at:new Date().toISOString()})});st.textContent='الحالة: موافق عليه — اتحفظ في الداتابيز';ok.disabled=true;toast('البوست اتوافق عليه')}
+  catch(e){st.textContent='مش قادر أحفظ الموافقة'}};
+ const no=mk('button',{textContent:'تجاهل'});
+ no.onclick=async function(){
+  try{await api('post_proposals?id=eq.'+encodeURIComponent(p.id),{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify({status:'rejected',decided_at:new Date().toISOString()})});st.textContent='الحالة: تجاهلته';no.disabled=true}catch(e){st.textContent='مش قادر أحفظ'}};
+ const row=mk('div',{});row.style.display='flex';row.style.gap='8px';row.append(ok,no);
+ o.append(h,b,st,row);
+ o.classList.add('open');
+}
+
 const mlg=mk('div',{id:'mlog'});
 const mlgH=mk('div',{className:'mh'});
 mlgH.append(mk('b',{textContent:'سجل الاجتماعات'}),mk('button',{textContent:'إغلاق',onclick:function(){mlg.classList.remove('open')}}));
@@ -653,6 +708,7 @@ const logBtn=mk('button',{textContent:'سجل الاجتماعات',onclick:asyn
  mlg.classList.add('open');mlgB.textContent='بحمّل…';
  try{
   const ms=await api('meetings?select=id,started_at,ended_at,attendees&order=started_at.desc&limit=20');
+  let ds=[];try{ds=await api('decisions?select=meeting_id,title,body&limit=50')}catch(e){}
   mlgB.innerHTML='';
   if(!ms||!ms.length){mlgB.textContent='مفيش اجتماعات متسجلة لسه';return}
   ms.forEach(function(m){
@@ -660,6 +716,7 @@ const logBtn=mk('button',{textContent:'سجل الاجتماعات',onclick:asyn
    const d=new Date(m.started_at);
    const when=d.toLocaleDateString('ar-EG',{day:'2-digit',month:'2-digit',year:'numeric'})+' · '+d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
    const head=mk('div',{});head.innerHTML='<b>'+esc(when)+'</b>'+(m.ended_at?'':' · جاري')+(m.attendees&&m.attendees.length?' · '+m.attendees.length+' حاضر':'');
+   const dec=(ds||[]).find(function(x){return x.meeting_id===m.id});const dEl=mk('div',{className:'ln'});dEl.innerHTML=dec?('<b>القرار:</b> '+esc(dec.title)):'<i>مفيش قرار مسجل</i>';box2.appendChild(dEl);
    const btn=mk('button',{textContent:'اعرض الكلام',style:'margin-top:6px'});
    const lines=mk('div',{});
    btn.onclick=async function(){
@@ -676,6 +733,8 @@ const logBtn=mk('button',{textContent:'سجل الاجتماعات',onclick:asyn
 if(PREVIEW){
  const homeBtn=mk('button',{textContent:'مكتبي',onclick:function(){officeView()}});
  document.querySelectorAll('.bar .row')[1].appendChild(homeBtn);
+ const propBtn=mk('button',{textContent:'اقترح بوست',onclick:function(){proposePost()}});
+ document.querySelectorAll('.bar .row')[1].appendChild(propBtn);
  const ray=new THREE.Raycaster(),pl=new THREE.Plane(new THREE.Vector3(0,1,0),0);
  let pd0=null;
  cv.addEventListener('pointerdown',function(e){pd0=[e.clientX,e.clientY]});
