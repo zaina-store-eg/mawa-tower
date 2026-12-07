@@ -173,8 +173,8 @@ for(let i=0;i<4;i++){
  const drawShops=list=>{while(shopGroup.children.length)shopGroup.remove(shopGroup.children[0]);list.forEach((sh,k)=>shopfront(shopGroup,-8+k*4,-5.8,y,sh))};
  drawShops(SHOPS);MAWA.drawShops=drawShops;
  [-5,5].forEach(x=>{box(g,3,.5,1,0x6b7490,x,y+.25,0);plant(g,x+2,0,y)});
- box(g,2.4,.15,5,0x7c86a3,8,y+.4,3);label('سلّم متحرك',new THREE.Vector3(8,H-.4,3),0,'room');
- MAWA.mall=label('مول Zainastore',new THREE.Vector3(0,H-.2,-5.8),0,'room');
+ box(g,2.4,.15,5,0x7c86a3,8,y+.4,3);{const el1=label('سلّم متحرك',new THREE.Vector3(8,H-.4,3),0,'room');el1.onlyFloor=true}
+ MAWA.mall=label('مول Zainastore',new THREE.Vector3(0,H-.2,-5.8),0,'room');MAWA.mall.onlyFloor=true;
  MAWA.live=label('',new THREE.Vector3(0,H+.7,-5.8),0,'room');MAWA.live.e.style.display='none';MAWA.live.onlyFloor=true;window.__mawaLive=MAWA.live.e;window.__mawaDraw=drawShops;
  for(let k=0;k<8;k++){const m=new THREE.Mesh(new THREE.SphereGeometry(.25,8,8),mat(0xcfd6e6));m.position.set(-8+k*2.3,y+.7,2+(k%3));g.add(m)}
 }
@@ -313,12 +313,12 @@ const BOSS=PREVIEW?(function(){
  scene.add(g);
  const o={n:'أنت',r:'المدير',fl:3,g:g,home:new THREE.Vector3(-6.2,3*H+.1,-2.2),tgt:new THREE.Vector3(),wp:null,cf:3,spd:5.2,isBoss:true};
  o.tgt=o.home.clone();g.position.copy(o.home);
- o.lb=label('أنت · المدير',new THREE.Vector3(),3,'tm');o.lb.emp=o;
+ o.lb=label('أنت · المدير',new THREE.Vector3(),3,'tm');o.lb.emp=o;o.lb.e.style.zIndex='6';
  return o;
 })():null;
 function bossWalk(wp,tgt,fl){if(!BOSS)return;BOSS.wp=wp;BOSS.tgt=tgt.clone();BOSS.delay=0;BOSS.lb.fl=fl;BOSS.cf=fl}
 function bossEnter(){if(!BOSS)return;
- const head=new THREE.Vector3(4.85,2*H+.1,0);
+ const head=new THREE.Vector3(5.4,2*H+.1,.9);
  bossWalk([{x:BOSS.g.position.x,z:BOSS.g.position.z,f:BOSS.cf},{x:8,z:3,f:BOSS.cf},{x:8,z:3,f:2},{x:DOOR.x,z:DOOR.z,f:2},{x:head.x,z:head.z,f:2}],head,2);
 }
 function bossLeave(){if(!BOSS)return;
@@ -784,7 +784,7 @@ function paintCatalog(d){
   if(l.emp&&l.emp.hideLabel){l.e.style.display='none';return}
   if(l.hide){l.e.style.display='none';return}
   if(l.emp&&l.fl===0){l.e.style.display='none';return}
-  if(l.emp){v.copy(l.emp.g.position);v.y+=1.7}else v.copy(l.pos);
+  if(l.emp){v.copy(l.emp.g.position);v.y+=(l.emp.inMeet?.18:1.7)}else v.copy(l.pos);
   if(!l.emp)v.y+=0;
   const base=l.emp?v:v.clone().setY(l.pos.y);
   if(l.fl>shown){l.e.style.display='none';return}
