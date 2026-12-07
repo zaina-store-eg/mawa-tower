@@ -29,7 +29,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .lbl.meet .dot{width:6px;height:6px}
 #bubble{position:absolute;top:0;left:0;max-width:250px;background:rgba(20,33,58,.97);border:1px solid var(--acc);color:#fff;border-radius:12px;padding:8px 11px;font-size:12px;line-height:1.45;pointer-events:none;display:none;box-shadow:0 6px 18px rgba(0,0,0,.5);white-space:pre-wrap}
 #bubble b{color:var(--acc);display:block;font-size:10px;margin-bottom:2px}
-#bubble::after{content:'';position:absolute;bottom:-7px;left:50%;margin-left:-7px;border:7px solid transparent;border-top-color:var(--acc);border-bottom:0}
+#bubble::after{content:'';position:absolute;bottom:-7px;left:20px;border:7px solid transparent;border-top-color:var(--acc);border-bottom:0}
 #spk input{flex:1;min-width:0;font:inherit;font-size:13px;background:#222a38;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px}
 #mlog{position:absolute;inset:8px 8px 8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;display:none;flex-direction:column;gap:8px;overflow:auto;z-index:9}
 #mlog.open{display:flex}
@@ -334,7 +334,7 @@ const PAL=[0x4c7dff,0x5cc27a,0xf06a6a,0xb28cff,0xff8fc7,0x3fb8a5];
 let pl,pm;
 function stHtml(e,m){return '<span class="dot"></span>'+esc(e.n)+'<small>'+esc(e.r)+(m==='rest'?' · في استراحة':m?' · في اجتماع':' · '+esc(e.st||'شغال'))+'</small>'}
 function slot(fl){for(const p of SL[fl]){if(!E.some(e=>e.fl===fl&&Math.hypot(e.h[0]-p[0],e.h[1]-p[1])<1.1))return p}return null}
-function layoutMeet(){let k=0;E.forEach(e=>{if(e.nm)return;const o=k>=8,a=o?(k-8+(PREVIEW?1:0))/8*Math.PI*2+.39:(k+(PREVIEW?1:0))/8*Math.PI*2,s=o?1.8:1.25;e.meet=new THREE.Vector3(Math.cos(a)*3.1*s,2*H+.1,Math.sin(a)*2.3*s);k++;if(meeting){e.tgt=e.meet.clone();e.cf=2;e.lb.fl=2}})}
+function layoutMeet(){let k=0;E.forEach(e=>{if(e.nm)return;const o=k>=8,a=o?(k-8+(PREVIEW?1:0))/8*Math.PI*2+.39:(k+(PREVIEW?1:0))/8*Math.PI*2,s=o?1.8:1.25;let sx=Math.cos(a)*3.1*s,sz=Math.sin(a)*2.3*s;if(PREVIEW&&Math.hypot(sx-5.4,sz-.9)<2.7){sx=-sx;sz=-sz}e.meet=new THREE.Vector3(sx,2*H+.1,sz);k++;if(meeting){e.tgt=e.meet.clone();e.cf=2;e.lb.fl=2}})}
 async function addEmp(d){
  if(!isManager())return 'سجل دخول المدير الأول';
  const p=slot(d.fl);if(!p)return 'nospace';
@@ -621,7 +621,6 @@ function say(text){
  text=String(text||'').trim();if(!text)return;
  if(!BUB.el){BUB.el=mk('div',{id:'bubble'});app.appendChild(BUB.el)}
  BUB.el.innerHTML='<b>أنت</b>'+esc(text);BUB.on=true;BUB.el.style.display='block';
- if(BOSS){BOSS.hideLabel=true;clearTimeout(BOSS.ht);BOSS.ht=setTimeout(function(){BOSS.hideLabel=false},9000)}
  clearTimeout(BUB.t);BUB.t=setTimeout(function(){BUB.on=false;if(BUB.el)BUB.el.style.display='none'},9000);
  const now=Date.now();
  E.forEach(function(e){if(!e.inMeet)return;e.faceUntil=now+2600;e.nodUntil=now+1400;e.lb.e.classList.add('ack');setTimeout(function(){e.lb.e.classList.remove('ack')},2600)});
@@ -793,8 +792,8 @@ function paintCatalog(d){
   if(base.z>1){l.e.style.display='none';return}
   l.e.classList.toggle('meet',!!(l.emp&&l.emp.inMeet&&meeting));l.e.style.display='';l.e.style.transform='translate('+((base.x*.5+.5)*w)+'px,'+((-base.y*.5+.5)*h)+'px) translate(-50%,-100%)';
  });
- if(PREVIEW&&BUB.on&&BUB.el&&BOSS&&BOSS.g.visible){const bv=BOSS.g.position.clone();bv.y+=2.5;bv.project(cam);
-  if(bv.z>1){BUB.el.style.display='none'}else{BUB.el.style.display='block';BUB.el.style.transform='translate('+((bv.x*.5+.5)*w)+'px,'+((-bv.y*.5+.5)*h)+'px) translate(-50%,-100%)'}}
+ if(PREVIEW&&BUB.on&&BUB.el&&BOSS&&BOSS.g.visible){const bv=BOSS.g.position.clone();bv.y+=2.35;bv.project(cam);
+  if(bv.z>1){BUB.el.style.display='none'}else{BUB.el.style.display='block';BUB.el.style.transform='translate('+((bv.x*.5+.5)*w)+'px,'+((-bv.y*.5+.5)*h)+'px) translate(-12%,-100%)'}}
 
  requestAnimationFrame(loop);
 })(0);
