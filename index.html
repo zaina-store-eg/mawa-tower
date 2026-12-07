@@ -665,6 +665,7 @@ function paintCatalog(d){
  const w=app.clientWidth,h=app.clientHeight;
  labels.forEach(l=>{
   if(l.hide){l.e.style.display='none';return}
+  if(l.emp&&l.fl===0){l.e.style.display='none';return}
   if(l.emp){v.copy(l.emp.g.position);v.y+=1.7}else v.copy(l.pos);
   if(!l.emp)v.y+=0;
   const base=l.emp?v:v.clone().setY(l.pos.y);
