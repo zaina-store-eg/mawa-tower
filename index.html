@@ -134,10 +134,46 @@ for(let i=0;i<4;i++){
 // الموظفين (من الداتابيز)
 const SB='https://kbdsqypwcgzolhzwziuo.supabase.co';
 const SBK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtiZHNxeXB3Y2d6b2xoend6aXVvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1OTUzNTIsImV4cCI6MjExMjE3MTM1Mn0.rK-_1KlH6wuJXXrHqDHXEmOvs6n07Oaskroy1kLKElw';
-const hdr={'apikey':SBK,'Authorization':'Bearer '+SBK,'Content-Type':'application/json'};
+const SESSION_KEY='mawa-session';
+let SESSION=null;
+function saveSession(s){SESSION=s;try{s?localStorage.setItem(SESSION_KEY,JSON.stringify(s)):localStorage.removeItem(SESSION_KEY)}catch(e){}}
+function loadSession(){try{const s=JSON.parse(localStorage.getItem(SESSION_KEY)||'null');if(s&&s.refresh_token){SESSION=s;return s}}catch(e){}return null}
+function isManager(){return !!(SESSION&&SESSION.access_token)}
+function authHdr(extra){const t=isManager()?SESSION.access_token:SBK;
+ return Object.assign({'apikey':SBK,'Authorization':'Bearer '+t,'Content-Type':'application/json'},extra||{})}
+async function authPost(path,body){
+ const r=await fetch(SB+'/auth/v1/'+path,{method:'POST',headers:{'apikey':SBK,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const t=await r.text();let j={};try{j=t?JSON.parse(t):{}}catch(e){}
+ if(!r.ok)throw new Error(j.error_description||j.msg||j.message||('HTTP '+r.status));
+ return j;
+}
+async function signIn(email,password){
+ const j=await authPost('token?grant_type=password',{email:email,password:password});
+ saveSession({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+((j.expires_in||3600)*1000),email:(j.user&&j.user.email)||email});
+ authChanged();return true;
+}
+async function refreshSession(){
+ if(!SESSION||!SESSION.refresh_token)return false;
+ try{const j=await authPost('token?grant_type=refresh_token',{refresh_token:SESSION.refresh_token});
+  saveSession(Object.assign({},SESSION,{access_token:j.access_token,refresh_token:j.refresh_token||SESSION.refresh_token,expires_at:Date.now()+((j.expires_in||3600)*1000)}));
+  authChanged();return true;
+ }catch(e){saveSession(null);authChanged();return false}
+}
+async function signOut(){
+ if(SESSION&&SESSION.access_token){try{await fetch(SB+'/auth/v1/logout',{method:'POST',headers:{'apikey':SBK,'Authorization':'Bearer '+SESSION.access_token}})}catch(e){}}
+ saveSession(null);authChanged();
+}
+async function recover(email){await authPost('recover',{email:email});return true}
+async function setPassword(pw){
+ const r=await fetch(SB+'/auth/v1/user',{method:'PUT',headers:{'apikey':SBK,'Authorization':'Bearer '+SESSION.access_token,'Content-Type':'application/json'},body:JSON.stringify({password:pw})});
+ const t=await r.text();
+ if(!r.ok){let m='';try{const j=JSON.parse(t);m=j.msg||j.message||j.error_description}catch(e){}throw new Error(m||('HTTP '+r.status))}
+ return true;
+}
 async function api(path,opt){
- const o=Object.assign({},opt||{});o.headers=Object.assign({},hdr,o.headers||{});
+ const o=Object.assign({},opt||{});o.headers=authHdr(o.headers);
  const r=await fetch(SB+'/rest/v1/'+path,o);
+ if(r.status===401&&isManager()){saveSession(null);authChanged()}
  if(!r.ok){let m='';try{const j=await r.json();m=j.message||j.hint||''}catch(x){}throw new Error(m||('HTTP '+r.status))}
  if(r.status===204)return null;
  const t=await r.text();return t?JSON.parse(t):null;
@@ -167,6 +203,7 @@ function stHtml(e,m){return '<span class="dot"></span>'+esc(e.n)+'<small>'+esc(e
 function slot(fl){for(const p of SL[fl]){if(!E.some(e=>e.fl===fl&&Math.hypot(e.h[0]-p[0],e.h[1]-p[1])<1.1))return p}return null}
 function layoutMeet(){let k=0;E.forEach(e=>{if(e.nm)return;const o=k>=8,a=o?(k-8)/8*Math.PI*2+.39:k/8*Math.PI*2,s=o?1.8:1.25;e.meet=new THREE.Vector3(Math.cos(a)*3.1*s,2*H+.1,Math.sin(a)*2.3*s);k++;if(meeting){e.tgt=e.meet.clone();e.cf=2;e.lb.fl=2}})}
 async function addEmp(d){
+ if(!isManager())return 'سجل دخول المدير الأول';
  const p=slot(d.fl);if(!p)return 'nospace';
  const sw=/نظاف/.test(d.r),c=sw?'#7fd1e8':/بائع/.test(d.r)?'#ff9f43':PALH[E.length%6];
  let rows;
@@ -178,6 +215,7 @@ async function addEmp(d){
  return true;
 }
 async function removeEmp(e){
+ if(!isManager()){if(pm)pm.textContent='سجل دخول المدير الأول';return false}
  try{await api('employees?id=eq.'+encodeURIComponent(e.id),{method:'DELETE'})}
  catch(err){if(pm)pm.textContent='مش قادر أمسح: '+(err.message||'error');return false}
  scene.remove(e.g);const i=labels.indexOf(e.lb);if(i>-1)labels.splice(i,1);e.lb.e.remove();
@@ -186,6 +224,8 @@ async function removeEmp(e){
 function render(){if(!pl)return;pl.textContent='';E.forEach(e=>{const r=mk('div',{className:'pi'}),s=mk('span');s.append(mk('b',{textContent:e.n}),mk('small',{textContent:e.r+' · '+FN[e.fl].split(' · ')[1]}));r.append(s,mk('button',{textContent:'إزالة',onclick:async()=>{const ok=await removeEmp(e);if(ok){render();upd()}}}));pl.appendChild(r)})}
 function upd(){document.getElementById('cnt').textContent=E.length}
 async function loadRoster(){
+ E.slice().forEach(e=>{scene.remove(e.g);const i=labels.indexOf(e.lb);if(i>-1)labels.splice(i,1);e.lb.e.remove()});
+ E.length=0;
  if(pm)pm.textContent='بحمّل الموظفين من الداتابيز...';
  let rows;
  try{rows=await api('employees?select=id,name,role,floor,status,colour,is_builtin,home_x,home_z,no_meeting_seat&order=created_at.asc,id.asc')}
@@ -199,6 +239,79 @@ async function loadRoster(){
  });
  if(pm)pm.textContent=skipped?('مفيش مكان فاضي لـ'+skipped+' موظف'):'';
  render();upd();
+}
+// واجهة الدخول
+let pnA,auMail,auPass,auMsg,auNewWrap,auNew,auRow,manageBtn,loginBtn;
+function buildAuthUI(){
+ const st=mk('style',{textContent:'#an{display:none;position:absolute;z-index:6;top:52px;left:8px;right:8px;max-height:calc(100% - 190px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;flex-direction:column;gap:8px}#an.open{display:flex}#an input{font:inherit;font-size:13px;background:#222a38;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px}#an .am{font-size:11px;color:var(--acc);min-height:14px}#an .hd{display:flex;justify-content:space-between;align-items:center}'});
+ document.head.appendChild(st);
+ pnA=mk('div',{id:'an'});
+ const hd=mk('div',{className:'hd'});
+ hd.append(mk('b',{textContent:'دخول المدير'}),mk('button',{textContent:'إغلاق',onclick:()=>pnA.classList.remove('open')}));
+ auMail=mk('input',{type:'email',placeholder:'الإيميل',autocomplete:'username',dir:'ltr'});
+ auPass=mk('input',{type:'password',placeholder:'كلمة السر',autocomplete:'current-password',dir:'ltr'});
+ auMsg=mk('div',{className:'am'});
+ auRow=mk('div',{className:'row'});
+ const ok=mk('button',{className:'go',textContent:'دخول'});
+ ok.onclick=async()=>{
+  const e=auMail.value.trim(),w=auPass.value;
+  if(!e||!w){auMsg.textContent='اكتب الإيميل وكلمة السر';return}
+  ok.disabled=true;auMsg.textContent='بيدخل...';
+  try{await signIn(e,w);auMsg.textContent='أهلاً';auPass.value='';pnA.classList.remove('open');await loadRoster();}
+  catch(err){auMsg.textContent='مش عارف يدخل: '+(err.message||'خطأ')}
+  ok.disabled=false;
+ };
+ const fr=mk('button',{textContent:'نسيت كلمة السر'});
+ fr.onclick=async()=>{
+  const e=auMail.value.trim();
+  if(!e){auMsg.textContent='اكتب الإيميل الأول عشان نبعت عليه';return}
+  fr.disabled=true;auMsg.textContent='بيبعت...';
+  try{await recover(e);auMsg.textContent='بعتنالك لينك على '+e+' — بص في الـSpam كمان'}
+  catch(err){auMsg.textContent='مش عارف يبعت: '+(err.message||'خطأ')}
+  fr.disabled=false;
+ };
+ auRow.append(ok,fr);
+ auNewWrap=mk('div',{className:'row'});auNewWrap.style.display='none';
+ auNew=mk('input',{type:'password',placeholder:'كلمة سر جديدة',autocomplete:'new-password',dir:'ltr'});
+ const sv=mk('button',{className:'go',textContent:'حفظ كلمة السر'});
+ sv.onclick=async()=>{
+  if((auNew.value||'').length<8){auMsg.textContent='كلمة السر ٨ حروف على الأقل';return}
+  sv.disabled=true;
+  try{await setPassword(auNew.value);auNew.value='';auNewWrap.style.display='none';auRow.style.display='';auPass.style.display='';auMsg.textContent='اتغيرت. ادخل بكلمة السر الجديدة';await signOut();pnA.classList.add('open')}
+  catch(err){auMsg.textContent='مش عارف يحفظ: '+(err.message||'خطأ')}
+  sv.disabled=false;
+ };
+ auNewWrap.append(auNew,sv);
+ pnA.append(hd,auMail,auPass,auRow,auMsg,auNewWrap);
+ app.appendChild(pnA);
+ loginBtn=mk('button',{textContent:'دخول المدير'});
+ loginBtn.onclick=async()=>{
+  if(isManager()){await signOut();await loadRoster();}
+  else{pnA.classList.add('open');auMsg.textContent=''}
+ };
+ manageBtn=mk('button',{textContent:'إدارة الموظفين',onclick:()=>pn.classList.toggle('open')});
+ document.getElementById('meet').parentNode.append(manageBtn,loginBtn);
+}
+function authChanged(){
+ if(!manageBtn||!loginBtn)return;
+ manageBtn.style.display=isManager()?'':'none';
+ loginBtn.textContent=isManager()?('خروج · '+(SESSION.email||'المدير')):'دخول المدير';
+ if(!isManager()&&pn)pn.classList.remove('open');
+}
+function handleRecovery(){
+ const h=(location.hash||'').replace(/^#/,'');
+ if(!h)return false;
+ const q={};h.split('&').forEach(kv=>{const i=kv.indexOf('=');if(i>0)q[kv.slice(0,i)]=decodeURIComponent(kv.slice(i+1))});
+ if(q.type==='recovery'&&q.access_token){
+  saveSession({access_token:q.access_token,refresh_token:q.refresh_token||'',expires_at:Date.now()+3600000,email:''});
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  pnA.classList.add('open');
+  auRow.style.display='none';auPass.style.display='none';
+  auNewWrap.style.display='';auMsg.textContent='اكتب كلمة السر الجديدة';
+  authChanged();
+  return true;
+ }
+ return false;
 }
 function initUI(){
  const st=mk('style',{textContent:'#pn{display:none;position:absolute;z-index:5;top:52px;left:8px;right:8px;max-height:calc(100% - 190px);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;flex-direction:column;gap:8px}#pn.open{display:flex}#pl{overflow:auto;display:flex;flex-direction:column;gap:4px;min-height:60px}.pi{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;padding:4px 6px;border-bottom:1px solid var(--line)}.pi small{display:block;color:var(--mut)}.pf{display:flex;gap:6px;flex-wrap:wrap}.pf input,.pf select{font:inherit;font-size:13px;background:#222a38;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px;flex:1 1 120px;min-width:0}.ph{display:flex;justify-content:space-between;align-items:center}#pm{font-size:11px;color:var(--acc);min-height:14px}'});document.head.appendChild(st);
@@ -214,7 +327,6 @@ function initUI(){
   if(res!==true){pm.textContent='مش قادر أضيف: '+res;return}
   nI.value='';rI.value='';pm.textContent='اتضاف '+n;render();upd()}});
  pf.append(nI,rI,fS,ab);pn.append(ph,pl,pm,pf);app.appendChild(pn);
- const b=mk('button',{textContent:'إدارة الموظفين',onclick:()=>pn.classList.toggle('open')});document.getElementById('meet').parentNode.appendChild(b);
  setInterval(()=>E.forEach(e=>{if(e.sweep&&!meeting)e.tgt=new THREE.Vector3(-9+Math.random()*18,e.home.y,1+Math.random()*4.5)}),3500)}
 // الكاميرا
 let th=.75,ph=1.05,rad=34,ty=5,tyT=5,shown=3,meeting=false;
@@ -242,7 +354,11 @@ mb.onclick=()=>{meeting=!meeting;mb.textContent=meeting?'إنهاء الاجتم
 show(3);
 
 function resize(){const w=app.clientWidth,h=app.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(w<600)rad=Math.max(rad,38)}
-addEventListener('resize',resize);resize();initUI();loadRoster();
+addEventListener('resize',resize);resize();initUI();buildAuthUI();
+const recovering=handleRecovery();
+loadSession();
+authChanged();
+if(SESSION&&!recovering){refreshSession().finally(loadRoster)}else{loadRoster()}
 
 const v=new THREE.Vector3();
 (function loop(t){
