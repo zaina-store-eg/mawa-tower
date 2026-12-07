@@ -31,6 +31,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #bubble b{color:var(--acc);display:block;font-size:10px;margin-bottom:2px}
 #bubble::after{content:'';position:absolute;bottom:-7px;left:20px;border:7px solid transparent;border-top-color:var(--acc);border-bottom:0}
 #spk input{flex:1;min-width:0;font:inherit;font-size:13px;background:#222a38;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px}
+#btoast{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);background:rgba(20,33,58,.95);border:1px solid var(--acc);color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:8}
 #mlog{position:absolute;inset:8px 8px 8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;display:none;flex-direction:column;gap:8px;overflow:auto;z-index:9}
 #mlog.open{display:flex}
 #mlog .mh{display:flex;justify-content:space-between;align-items:center}
@@ -64,7 +65,7 @@ button.go{background:var(--acc);color:#1a1405;border-color:var(--acc);font-weigh
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (function(){
-const H=3.4, FN=['الدور الأرضي · Zainastore','الدور الثاني · التسويق','الدور الثالث · غرفة الاجتماعات','الدور الرابع · الإدارة'];
+const H=3.4, FN=['الدور الأرضي · Zainastore','الدور الثاني · التسويق','الدور الثالث · غرفة الاجتماعات','الدور الرابع · مكتب رئيس مجلس الإدارة'];
 const PREVIEW=/[?&]preview=1/.test(location.search);
 const app=document.getElementById('app');
 const scene=new THREE.Scene();
@@ -228,7 +229,8 @@ for(let i=0;i<4;i++){
  glassRoom(g,-6.5,-3.5,7,6,y);desk(g,-6.5,-5,y);box(g,2.5,.05,1.5,0x8a5cf5,-6.5,y+.03,-3);
  glassRoom(g,6.5,-3.5,7,6,y);desk(g,6.5,-5,y);
  glassRoom(g,6.5,3.5,7,6,y);desk(g,6.5,2,y);box(g,1.4,1.1,.5,0x6b7490,9.2,y+.55,4.8);
- desk(g,8.9,2,y);desk(g,8.9,-5,y);shelf(g,-1,-6.6,y,3);plant(g,-9,0.4,y);plant(g,3,0.4,y);
+ desk(g,8.9,2,y);desk(g,8.9,-5,y);shelf(g,-1,-6.6,y,3);
+ box(g,1.3,.07,.32,0xf5b942,-6.5,y+.8,-4.76);box(g,.34,.34,.34,0xf5b942,-6.5,y+.17,-3.86);plant(g,-9,0.4,y);plant(g,3,0.4,y);
  glassRoom(g,-7,3.8,6,5.4,y);box(g,5,.9,.6,0xe9edf5,-7,y+.45,1.5);box(g,.8,1.8,.7,0xcfd6e6,-9.3,y+.9,2);box(g,1.6,.75,1,0xaab3c2,-7,y+.4,4.4);box(g,.4,.1,.4,0xf5b942,-7.8,y+.45,4.4);box(g,.4,.1,.4,0xf5b942,-6.2,y+.45,4.4);
  glassRoom(g,-2.3,3.8,3.4,5.4,y);box(g,1.1,1.8,1.1,0xe9edf5,-3.3,y+.9,1.9);box(g,1.1,1.8,1.1,0xe9edf5,-1.4,y+.9,1.9);box(g,2.4,.9,.5,0xcfd6e6,-2.3,y+.45,6.1);
  label('المطبخ والبوفيه',new THREE.Vector3(-7,H-.2,3.8),3,'room');label('الحمامات',new THREE.Vector3(-2.3,H-.2,3.8),3,'room');label('أسانسير',new THREE.Vector3(1.5,H-.2,5.8),3,'room');
@@ -313,7 +315,7 @@ const BOSS=PREVIEW?(function(){
  scene.add(g);
  const o={n:'أنت',r:'المدير',fl:3,g:g,home:new THREE.Vector3(-6.2,3*H+.1,-2.2),tgt:new THREE.Vector3(),wp:null,cf:3,spd:5.2,isBoss:true};
  o.tgt=o.home.clone();g.position.copy(o.home);
- o.lb=label('أنت · المدير',new THREE.Vector3(),3,'tm');o.lb.emp=o;o.lb.e.style.zIndex='6';
+ o.lb=label('زكريا · رئيس مجلس الإدارة',new THREE.Vector3(),3,'tm');o.lb.emp=o;o.lb.e.style.zIndex='6';
  return o;
 })():null;
 function bossWalk(wp,tgt,fl){if(!BOSS)return;BOSS.wp=wp;BOSS.tgt=tgt.clone();BOSS.delay=0;BOSS.lb.fl=fl;BOSS.cf=fl}
@@ -479,6 +481,7 @@ const fb=document.getElementById('floors'),fnm=document.getElementById('fname');
 function show(n){shown=n;floors.forEach((f,i)=>f.visible=i<=n);tyT=n===3?5.2:n*H/2+1.5;fnm.textContent=n===3?'كل الأدوار':FN[n];
  [...fb.children].forEach(b=>b.classList.toggle('on',+b.dataset.n===n))}
 [3,2,1,0].forEach(n=>{const b=document.createElement('button');b.dataset.n=n;b.textContent=n===3?'كل الأدوار':['الأرضي','الثاني','الثالث'][n];b.onclick=()=>show(n);fb.appendChild(b)});
+if(PREVIEW){const ob=document.createElement('button');ob.textContent='الرابع';ob.onclick=()=>officeView();fb.insertBefore(ob,fb.firstChild)}
 const mb=document.getElementById('meet'),rb=document.getElementById('rest');
 const DOOR=new THREE.Vector3(0,2*H+.1,5.9);
 function teamOf(r){r=String(r||'');
@@ -620,7 +623,7 @@ function sayUI(on){spkWrap.style.display=on?'block':'none';if(BOSS&&!on)BOSS.hid
 function say(text){
  text=String(text||'').trim();if(!text)return;
  if(!BUB.el){BUB.el=mk('div',{id:'bubble'});app.appendChild(BUB.el)}
- BUB.el.innerHTML='<b>أنت</b>'+esc(text);BUB.on=true;BUB.el.style.display='block';
+ BUB.el.innerHTML='<b>زكريا</b>'+esc(text);BUB.on=true;BUB.el.style.display='block';
  clearTimeout(BUB.t);BUB.t=setTimeout(function(){BUB.on=false;if(BUB.el)BUB.el.style.display='none'},9000);
  const now=Date.now();
  E.forEach(function(e){if(!e.inMeet)return;e.faceUntil=now+2600;e.nodUntil=now+1400;e.lb.e.classList.add('ack');setTimeout(function(){e.lb.e.classList.remove('ack')},2600)});
@@ -669,7 +672,24 @@ const logBtn=mk('button',{textContent:'سجل الاجتماعات',onclick:asyn
    box2.append(head,btn,lines);mlgB.appendChild(box2)})}
  catch(e){mlgB.textContent='مش قادر أجيب السجل'}
 }});
-if(PREVIEW){document.querySelectorAll('.bar .row')[1].appendChild(logBtn)}
+if(PREVIEW){
+ const homeBtn=mk('button',{textContent:'مكتبي',onclick:function(){officeView()}});
+ document.querySelectorAll('.bar .row')[1].appendChild(homeBtn);
+ const ray=new THREE.Raycaster(),pl=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+ let pd0=null;
+ cv.addEventListener('pointerdown',function(e){pd0=[e.clientX,e.clientY]});
+ cv.addEventListener('pointerup',function(e){
+  if(!pd0)return;const dd=Math.hypot(e.clientX-pd0[0],e.clientY-pd0[1]);pd0=null;
+  if(dd>8||meeting)return;
+  const r=cv.getBoundingClientRect();
+  const mv=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
+  ray.setFromCamera(mv,cam);pl.constant=-(shown*H+.1);
+  const p=new THREE.Vector3();if(!ray.ray.intersectPlane(pl,p))return;
+  if(Math.abs(p.x)>9.4||Math.abs(p.z)>6.4)return;
+  placeBoss(p.x,p.z,shown)})}
+function toast(msg){let t=document.getElementById('btoast');if(!t){t=document.createElement('div');t.id='btoast';app.appendChild(t)}t.textContent=msg;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(function(){t.style.opacity=0},2400)}
+function placeBoss(x,z,fl){if(!BOSS)return;BOSS.wp=null;BOSS.delay=0;BOSS.cf=fl;BOSS.g.position.set(x,fl*H+.1,z);BOSS.tgt.set(x,fl*H+.1,z);BOSS.lb.fl=fl;BOSS.g.visible=fl<=shown;toast('زكريا هنا · '+FN[fl])}
+function officeView(){show(3);tyT=3*H+1.4;rad=16;ph=1.05;th=.75;if(BOSS)placeBoss(BOSS.home.x,BOSS.home.z,3)}
 mb.onclick=()=>{meeting?endMeeting():openPicker('meet')};
 rb.onclick=()=>{E.some(e=>e.inRest)?endRest():openPicker('rest')};
 show(3);
