@@ -155,7 +155,7 @@ for(let i=0;i<4;i++){
 {const gy=H;
  const g=new THREE.Group();g.position.y=gy;floors[3].add(g);
  const SW=7.0,SH=1.35,RY=.75;
- const sg2=new THREE.Group();sg2.position.set(4.7,3.95,4.2);sg2.rotation.y=RY;g.add(sg2);
+ const sg2=new THREE.Group();sg2.position.set(4.7,7.15,4.2);sg2.rotation.y=RY;g.add(sg2);
  box(sg2,SW+.6,SH+.5,.4,0x1c2740,0,0,0);
  const rt=canvasTex(2048,300,(x,w,h)=>{x.fillStyle='#1c2740';x.fillRect(0,0,w,h);
   x.strokeStyle='#f5b942';x.lineWidth=9;x.strokeRect(12,12,w-24,h-24);
@@ -164,7 +164,7 @@ for(let i=0;i<4;i++){
  [[.21,0],[-.21,Math.PI]].forEach(([z,ry])=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(SW,SH),new THREE.MeshBasicMaterial({map:rt}));p.position.z=z;p.rotation.y=ry;sg2.add(p)});
  box(sg2,SW+.6,.14,.44,0xf5b942,0,-(SH/2+.18),0);
  box(sg2,SW+.6,.1,.44,0xf5b942,0,(SH/2+.18),0);
- box(sg2,.26,3.1,.26,0x3a4358,-(SW/2-0.3),-2.4,0);box(sg2,.26,3.1,.26,0x3a4358,(SW/2-0.3),-2.4,0);
+ box(sg2,.26,6.3,.26,0x3a4358,-(SW/2-0.3),-3.15,0);box(sg2,.26,6.3,.26,0x3a4358,(SW/2-0.3),-3.15,0);
  box(g,8.2,.18,.9,0x2a3140,4.7,.09,4.2);
 }
 // الدور الأرضي: مول
