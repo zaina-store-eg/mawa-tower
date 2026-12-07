@@ -469,7 +469,7 @@ function startMeeting(list){
   e.wp=[{x:e.g.position.x,z:e.g.position.z,f:e.cf},{x:8,z:3,f:e.cf},{x:8,z:3,f:2},{x:DOOR.x,z:DOOR.z,f:2},{x:e.meet.x,z:e.meet.z,f:2}];
   e.tgt=new THREE.Vector3(e.meet.x,2*H+.1,e.meet.z);
   e.lb.e.innerHTML=stHtml(e,true)});
- document.getElementById('st').innerHTML='الحالة: <b>اجتماع جاري · '+order.length+'</b>';
+ document.getElementById('st').innerHTML='الحالة: <b>اجتماع جاري · '+order.length+'</b>';restUI();
 }
 function endMeeting(){
  meeting=false;mb.textContent='ابدأ اجتماع';show(3);
