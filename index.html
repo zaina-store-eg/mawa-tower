@@ -20,6 +20,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .lbl small{display:block;color:var(--mut);font-size:10px}
 .lbl .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--acc);margin-inline-start:4px}
 .lbl.room{background:rgba(76,125,255,.18);border-color:#4c7dff;font-weight:600}
+.lbl.tm{background:rgba(245,185,66,.2);border-color:#f5b942;font-weight:700;font-size:12px;padding:4px 9px}
+.lbl.tm b{color:#f5b942}
 .bar{position:absolute;bottom:8px;left:8px;right:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:8px}
 .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 button{font:inherit;font-size:12px;color:var(--tx);background:#222a38;border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer;min-height:36px}
@@ -40,7 +42,7 @@ button.go{background:var(--acc);color:#1a1405;border-color:var(--acc);font-weigh
 <div class="bar">
 <div id="fname">كل الأدوار</div>
 <div class="row" id="floors"></div>
-<div class="row"><button class="go" id="meet">ابدأ اجتماع</button></div>
+<div class="row"><button class="go" id="meet">ابدأ اجتماع</button><button class="go" id="rest">ابدأ استراحة</button></div>
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -72,8 +74,45 @@ function desk(p,x,z,y){
 }
 function plant(p,x,z,y){box(p,.4,.4,.4,0xb5643c,x,y+.2,z);const s=new THREE.Mesh(new THREE.SphereGeometry(.4,10,8),mat(0x5cc27a));s.position.set(x,y+.8,z);p.add(s)}
 function shelf(p,x,z,y,w){box(p,w,2,.4,0xe9edf5,x,y+1,z);for(let i=0;i<4;i++)box(p,w*.8,.25,.3,[0xf06a6a,0xf5b942,0x4c7dff,0x5cc27a][i],x,y+.4+i*.45,z+.05)}
+const texCache={};
+function ptex(url){if(texCache[url])return texCache[url];const t=new THREE.TextureLoader().load(url);t.anisotropy=4;texCache[url]=t;return t}
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);return new THREE.CanvasTexture(c)}
+function priceTex(p){return canvasTex(256,64,(x,w,h)=>{x.fillStyle='#0d1220';x.fillRect(0,0,w,h);x.fillStyle='#f5b942';x.font='700 34px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(String(p)+' ج.م',w/2,h/2)})}
+function nameTex(t){return canvasTex(512,80,(x,w,h)=>{x.fillStyle='#0b0f16';x.fillRect(0,0,w,h);x.strokeStyle='#f5b942';x.lineWidth=4;x.strokeRect(4,4,w-8,h-8);x.fillStyle='#f5b942';x.font='700 40px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,w/2,h/2)})}
+const sheenTex=canvasTex(128,128,(x,w,h)=>{const gr=x.createLinearGradient(0,h,w,0);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.45,'rgba(255,255,255,.55)');gr.addColorStop(.55,'rgba(255,255,255,.12)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,w,h)});
+function shopfront(g,cx,cz,y,shop){
+ const W=3.4,D=2.0,Hh=2.6;
+ box(g,W,.06,D,0x1a2030,cx,y+.03,cz);
+ box(g,W,Hh,.08,0x101722,cx,y+Hh/2,cz-D/2+.04);
+ box(g,.08,Hh,D,0x151c2a,cx-W/2,y+Hh/2,cz);
+ box(g,.08,Hh,D,0x151c2a,cx+W/2,y+Hh/2,cz);
+ box(g,W,.1,D,0x0e131d,cx,y+Hh,cz);
+ for(let i=-1;i<=1;i++)box(g,.55,.05,.55,0xfff0c8,cx+i*1.05,y+Hh-.09,cz+.1,{emissive:0xffe6a8});
+ const n=shop.items.length;
+ shop.items.forEach((it,i)=>{
+  const dx=cx+(i-(n-1)/2)*1.05,dz=cz+.1;
+  box(g,.72,.52,.5,0x2b3346,dx,y+.26,dz);
+  const pl=new THREE.Mesh(new THREE.PlaneGeometry(.62,.62),new THREE.MeshBasicMaterial({map:ptex(it.i)}));
+  pl.position.set(dx,y+1.05,dz+.27);g.add(pl);
+  const pq=new THREE.Mesh(new THREE.PlaneGeometry(.6,.15),new THREE.MeshBasicMaterial({map:priceTex(it.p)}));
+  pq.position.set(dx,y+.63,dz+.27);g.add(pq);
+ });
+ const gz=cz+D/2-.02;
+ const gp=new THREE.Mesh(new THREE.PlaneGeometry(W-.16,Hh-.22),new THREE.MeshPhongMaterial({color:0xbfe0ff,transparent:true,opacity:.15,shininess:140,specular:0xffffff,side:THREE.DoubleSide,depthWrite:false}));
+ gp.position.set(cx,y+(Hh-.22)/2,gz);g.add(gp);
+ const sh=new THREE.Mesh(new THREE.PlaneGeometry(W-.3,Hh-.4),new THREE.MeshBasicMaterial({map:sheenTex,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false}));
+ sh.position.set(cx,y+(Hh-.22)/2,gz+.01);g.add(sh);
+ box(g,W,.12,.16,0xd8dee9,cx,y+Hh-.06,gz);
+ box(g,.12,Hh,.16,0xd8dee9,cx-W/2+.06,y+Hh/2,gz);
+ box(g,.12,Hh,.16,0xd8dee9,cx+W/2-.06,y+Hh/2,gz);
+ box(g,.07,Hh-.2,.1,0xd8dee9,cx,y+(Hh-.2)/2,gz+.02);
+ box(g,W,.1,.12,0xd8dee9,cx,y+.06,gz);
+ const sg=new THREE.Mesh(new THREE.PlaneGeometry(W-.3,.42),new THREE.MeshBasicMaterial({map:nameTex(shop.name)}));
+ sg.position.set(cx,y+Hh+.3,gz+.01);g.add(sg);
+}
 
 const labels=[];
+let restBadge=null;
 function label(html,pos,fl,cls){const e=document.createElement('div');e.className='lbl '+(cls||'');e.innerHTML=html;app.appendChild(e);pos.y+=fl*H;labels.push({e,pos,fl,emp:null});return labels[labels.length-1]}
 
 for(let i=0;i<4;i++){
@@ -88,8 +127,8 @@ for(let i=0;i<4;i++){
 }
 // الدور الأرضي: مول
 {const g=floors[0],y=.1;
- [0xf06a6a,0x4c7dff,0x5cc27a,0xf5b942,0xb28cff].forEach((c,k)=>{
-  const x=-8+k*4;box(g,3.4,2.6,2,c,x,y+1.3,-5.8);box(g,3,.3,.1,0xffffff,x,y+2.4,-4.75,{emissive:0x888888});});
+ const SHOPS=[{"name":"ساعات رجالي","items":[{"n":"ساعه تومي هيلفيغر رجالي 1791969","p":3400,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/895586f7ec0bbaa3.jpg"},{"n":"هوجو بوس ساعة للرجال 1513578","p":4250,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/616449f60fdd66d9.jpg"},{"n":"ساعة نافي فورس للرجال NF9237-S-BE-S","p":1850,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/05283bdefaa8e6e1.jpg"}]},{"name":"ساعات حريمي","items":[{"n":"ساعه مايكل كورس للنساء MK7267","p":4250,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/328875074867b226.jpg"},{"n":"ساعه جيس للنساء W0851L1","p":4250,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/4a1a456eaa6588e2.jpg"},{"n":"ساعة حريمي من امبوريو أرماني | AR11670","p":4500,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/8a8ba89a0d21fbf8.jpg"}]},{"name":"ساعات فاخرة","items":[{"n":"ساعة فوسيل جاكلين متعددة الوظائف بمراحل القمر ومينا بيضاء من عرق اللؤلؤ وحزام جلدي أخضر للنساء – ES5244","p":5050,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/bde4d73720fd7e60.jpg"},{"n":"ساعة مزراتي للرجال R8873619004","p":5450,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/8c27d81e79527abc.jpg"},{"n":"ساعة مايزراتي للرجال R8873640015","p":5150,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/ecc6db2d24f5fc3e.jpg"}]},{"name":"محافظ وأحزمة","items":[{"n":"محفظه كيلفين كلاين","p":1300,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/29e9a4c65fbb50f1.jpg"},{"n":"محفظة كيلفين كلاين","p":1250,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/8194c190c4c3ab61.jpg"},{"n":"طقم كيلفين كلاين (محفظة + حزام)","p":1500,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/807d0b8afa1c7974.jpg"}]},{"name":"شنط وإكسسوارات","items":[{"n":"طقم تومي هيلفيجر (محفظة + حزام)","p":1850,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/ec1a69c50266ba74.jpg"},{"n":"محفظة تومي هيلفيجر","p":1350,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/981b54f30c375636.jpg"}]}];
+ SHOPS.forEach((sh,k)=>shopfront(g,-8+k*4,-5.8,y,sh));
  [-5,5].forEach(x=>{box(g,3,.5,1,0x6b7490,x,y+.25,0);plant(g,x+2,0,y)});
  box(g,2.4,.15,5,0x7c86a3,8,y+.4,3);label('سلّم متحرك',new THREE.Vector3(8,H-.4,3),0,'room');
  label('مول Zainastore',new THREE.Vector3(0,H-.2,-5.8),0,'room');
@@ -106,6 +145,20 @@ for(let i=0;i<4;i++){
  for(let r=0;r<2;r++)for(let c=0;c<3;c++)desk(g,-6+c*5,-3+r*5.2,y);
  shelf(g,0,-6.6,y,3);shelf(g,8.5,-6.6,y,2.5);plant(g,-9,6,y);plant(g,9,6,y);
  label('قسم التسويق',new THREE.Vector3(0,H-.2,-6.6),1,'room');
+ // استراحة الموظفين
+ box(g,5.4,.06,4,0x2b3550,7.6,y+.03,1.2);
+ box(g,1.5,.1,1,0xe9edf5,7.6,y+.45,1.2);box(g,.3,.35,.3,0xcfd6e6,7.6,y+.22,1.2);
+ box(g,.28,.28,.28,0xf5b942,7.35,y+.62,1.15);box(g,.24,.22,.24,0x5cc27a,7.85,y+.6,1.3);
+ const rp=[];
+ for(let k=0;k<10;k++){const o=k>=6,a=o?(k-6)/4*Math.PI*2+.6:k/6*Math.PI*2,sc=o?2.1:1.35;
+  const rx=7.6+Math.cos(a)*1.15*sc,rz=1.2+Math.sin(a)*.95*sc;
+  box(g,.42,.1,.42,0xf5b942,rx,y+.35,rz);box(g,.12,.35,.12,0xcfd6e6,rx,y+.17,rz);
+  rp.push([rx,rz]);}
+ window.RESTP=rp;
+ box(g,2.2,.9,.6,0xe9edf5,7.6,y+.45,-1.9);box(g,.3,.16,.3,0x3b63d6,7.2,y+1,-1.9);box(g,.3,.16,.3,0xf06a6a,8.0,y+1,-1.9);
+ plant(g,5.4,3.3,y);plant(g,9.8,3.3,y);
+ label('استراحة الموظفين',new THREE.Vector3(7.6,H-.2,3.5),1,'room');
+ restBadge=label('',new THREE.Vector3(7.6,1.9,1.2),1,'tm');restBadge.hide=true;
 }
 // الدور الثالث: الاجتماعات
 {const g=floors[2],y=.1;
@@ -192,6 +245,7 @@ function makeEmp(d){
  e.g=g;scene.add(g);
  e.home=new THREE.Vector3(e.h[0],e.fl*H+.1,e.h[1]);
  e.tgt=e.home.clone();g.position.copy(e.home);e.cf=e.fl;
+ e.inRest=false;e.restUntil=0;
  e.lb=label(stHtml(e,false),new THREE.Vector3(),e.fl,'');e.lb.emp=e;
  E.push(e);layoutMeet();return e;
 }
@@ -203,7 +257,7 @@ const SL=[[...Array(5)].map((_,k)=>[-8+k*4,-4]).concat([...Array(5)].map((_,k)=>
 const DEF=[{n:'أحمد سمير',r:'بائع',fl:0},{n:'مريم خالد',r:'بائعة',fl:0},{n:'حسن علي',r:'بائع',fl:0},{n:'رضا إبراهيم',r:'عامل نظافة',fl:0},{n:'سعاد محمود',r:'عاملة نظافة',fl:0}];
 const PAL=[0x4c7dff,0x5cc27a,0xf06a6a,0xb28cff,0xff8fc7,0x3fb8a5];
 let pl,pm;
-function stHtml(e,m){return '<span class="dot"></span>'+esc(e.n)+'<small>'+esc(e.r)+(m?' · في اجتماع':' · '+esc(e.st||'شغال'))+'</small>'}
+function stHtml(e,m){return '<span class="dot"></span>'+esc(e.n)+'<small>'+esc(e.r)+(m==='rest'?' · في استراحة':m?' · في اجتماع':' · '+esc(e.st||'شغال'))+'</small>'}
 function slot(fl){for(const p of SL[fl]){if(!E.some(e=>e.fl===fl&&Math.hypot(e.h[0]-p[0],e.h[1]-p[1])<1.1))return p}return null}
 function layoutMeet(){let k=0;E.forEach(e=>{if(e.nm)return;const o=k>=8,a=o?(k-8)/8*Math.PI*2+.39:k/8*Math.PI*2,s=o?1.8:1.25;e.meet=new THREE.Vector3(Math.cos(a)*3.1*s,2*H+.1,Math.sin(a)*2.3*s);k++;if(meeting){e.tgt=e.meet.clone();e.cf=2;e.lb.fl=2}})}
 async function addEmp(d){
@@ -349,7 +403,7 @@ const fb=document.getElementById('floors'),fnm=document.getElementById('fname');
 function show(n){shown=n;floors.forEach((f,i)=>f.visible=i<=n);tyT=n===3?5.2:n*H/2+1.5;fnm.textContent=n===3?'كل الأدوار':FN[n];
  [...fb.children].forEach(b=>b.classList.toggle('on',+b.dataset.n===n))}
 [3,2,1,0].forEach(n=>{const b=document.createElement('button');b.dataset.n=n;b.textContent=n===3?'كل الأدوار':['الأرضي','الثاني','الثالث'][n];b.onclick=()=>show(n);fb.appendChild(b)});
-const mb=document.getElementById('meet');
+const mb=document.getElementById('meet'),rb=document.getElementById('rest');
 const DOOR=new THREE.Vector3(0,2*H+.1,5.9);
 function teamOf(r){r=String(r||'');
  if(/موارد/.test(r))return 4;
@@ -362,11 +416,13 @@ function teamOf(r){r=String(r||'');
 const TEAMS=[['الكل',0],['الإدارة',1],['التسويق',2],['البيع',3],['HR',4],['المالية',5],['النظافة',6],['أخرى',7]];
 let picked=new Set();
 const mpp=mk('div',{id:'mpp'}),mph=mk('div',{className:'ph'}),mpl=mk('div',{id:'mpl'}),mpf=mk('div',{className:'pf'}),mpm=mk('div',{id:'mpm'});
-mph.append(mk('b',{textContent:'مين في الاجتماع؟'}),mk('button',{textContent:'إغلاق',onclick:()=>mpp.classList.remove('open')}));
+const mpTitle=mk('b',{textContent:'مين في الاجتماع؟'});
+mph.append(mpTitle,mk('button',{textContent:'إغلاق',onclick:()=>mpp.classList.remove('open')}));
 TEAMS.forEach(t=>{mpf.appendChild(mk('button',{textContent:t[0],onclick:()=>{picked=new Set();E.forEach(e=>{if(e.nm)return;if(t[1]===0||teamOf(e.r)===t[1])picked.add(e.id)});drawPick()}}))});
 const mpGo=mk('button',{className:'go',textContent:'ابدأ الاجتماع',onclick:()=>{
  const list=E.filter(e=>picked.has(e.id));if(!list.length){mpm.textContent='اختار موظف الأول';return}
- mpp.classList.remove('open');startMeeting(list)}});
+ mpp.classList.remove('open');
+ if(pickMode==='rest')startRest(list);else startMeeting(list)}});
 const mpClr=mk('button',{textContent:'مسح',onclick:()=>{picked=new Set();drawPick()}});
 const mpFoot=mk('div',{className:'row'});mpFoot.append(mpClr,mpGo);
 mpp.append(mph,mpl,mpm,mpf,mpFoot);app.appendChild(mpp);
@@ -382,7 +438,12 @@ function drawPick(){
   lab.append(cb,sp);row.appendChild(lab);mpl.appendChild(row)});
  mpm.textContent=picked.size?picked.size+' مختار':'اختار فريق أو حد';
 }
-function openPicker(){drawPick();mpp.classList.add('open')}
+let pickMode='meet';
+function openPicker(mode){
+ pickMode=mode||'meet';
+ mpTitle.textContent=pickMode==='rest'?'مين في الاستراحة؟':'مين في الاجتماع؟';
+ mpGo.textContent=pickMode==='rest'?'ابدأ الاستراحة':'ابدأ الاجتماع';
+ drawPick();mpp.classList.add('open')}
 function startMeeting(list){
  meeting=true;mb.textContent='إنهاء الاجتماع';show(2);
  const order=list.slice().sort((a,b)=>teamOf(a.r)-teamOf(b.r));
@@ -393,6 +454,7 @@ function startMeeting(list){
   if(prev!==null&&tm!==prev)t+=1000;else if(i>0)t+=430;
   prev=tm;
   e.inMeet=true;e.delay=t;e.spd=5.2;
+  if(e.inRest){e.inRest=false;e.restUntil=0;restBadgeUpdate()}
   e.wp=[{x:e.g.position.x,z:e.g.position.z,f:e.cf},{x:8,z:3,f:e.cf},{x:8,z:3,f:2},{x:DOOR.x,z:DOOR.z,f:2},{x:e.meet.x,z:e.meet.z,f:2}];
   e.tgt=new THREE.Vector3(e.meet.x,2*H+.1,e.meet.z);
   e.lb.e.innerHTML=stHtml(e,true)});
@@ -408,7 +470,52 @@ function endMeeting(){
   e.inMeet=false;e.lb.e.innerHTML=stHtml(e,false)});
  document.getElementById('st').innerHTML='الحالة: <b>شغالين</b>';
 }
-mb.onclick=()=>{meeting?endMeeting():openPicker()};
+const fmtLeft=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+function restBadgeUpdate(){
+ const list=E.filter(e=>e.inRest);
+ if(!list.length){if(restBadge)restBadge.hide=true;return}
+ const next=Math.min.apply(null,list.map(e=>e.restUntil));
+ if(restBadge){restBadge.hide=false;restBadge.e.innerHTML='استراحة · '+list.length+' · متبقي <b>'+fmtLeft(next-Date.now())+'</b>'}
+}
+function restUI(){
+ const list=E.filter(e=>e.inRest);
+ restBadgeUpdate();
+ if(!list.length){rb.textContent='ابدأ استراحة';lastRestSec=-1;if(!meeting)document.getElementById('st').innerHTML='الحالة: <b>شغالين</b>';return}
+ const txt=fmtLeft(Math.min.apply(null,list.map(e=>e.restUntil))-Date.now());
+ if(!meeting)document.getElementById('st').innerHTML='الحالة: <b>استراحة · '+list.length+' · '+txt+'</b>';
+}
+function sendHome(e,delay){
+ e.inRest=false;e.restUntil=0;e.delay=delay||0;e.spd=5.6;e.tgt=e.home.clone();
+ e.wp=[{x:e.g.position.x,z:e.g.position.z,f:e.cf},{x:8,z:3,f:1},{x:8,z:3,f:e.fl},{x:e.home.x,z:e.home.z,f:e.fl}];
+ e.lb.e.innerHTML=stHtml(e,false);
+}
+function startRest(list,durMs){
+ if(meeting)endMeeting();
+ restDur=durMs||60*60*1000;lastRestSec=-1;
+ rb.textContent='إنهاء الاستراحة';show(1);
+ const spots=window.RESTP||[[7.6,1.2]];
+ const order=list.slice().sort((a,b)=>teamOf(a.r)-teamOf(b.r));
+ E.forEach(e=>{e.wp=null;e.delay=0;if(!e.inRest&&!e.nm){e.lb.e.innerHTML=stHtml(e,false);e.lb.fl=e.cf}});
+ let t=0,prev=null;
+ order.forEach((e,i)=>{
+  const tm=teamOf(e.r);
+  if(prev!==null&&tm!==prev)t+=1000;else if(i>0)t+=430;
+  prev=tm;
+  const sp=spots[i%spots.length],extra=i>=spots.length?1:0;
+  const gx=sp[0]+(extra?Math.cos(i*1.7)*1.1:0),gz=sp[1]+(extra?Math.sin(i*1.7)*1.1:0);
+  e.inRest=true;e.restUntil=Date.now()+restDur;e.delay=t;e.spd=5.2;
+  e.wp=[{x:e.g.position.x,z:e.g.position.z,f:e.cf},{x:8,z:3,f:e.cf},{x:8,z:3,f:1},{x:gx,z:gz,f:1}];
+  e.tgt=new THREE.Vector3(gx,H+.1,gz);
+  e.lb.e.innerHTML=stHtml(e,'rest')});
+ restUI();
+}
+function endRest(){
+ let t=0;E.forEach(e=>{if(e.inRest){sendHome(e,t);t+=200}});
+ restUI();
+}
+window.__rest={start:startRest,end:endRest,state:()=>{const l=E.filter(e=>e.inRest);return {n:l.length,left:l.length?Math.min.apply(null,l.map(e=>e.restUntil))-Date.now():0,spots:(window.RESTP||[]).length,names:l.map(e=>e.n)}}};
+mb.onclick=()=>{meeting?endMeeting():openPicker('meet')};
+rb.onclick=()=>{E.some(e=>e.inRest)?endRest():openPicker('rest')};
 show(3);
 
 function resize(){const w=app.clientWidth,h=app.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(w<600)rad=Math.max(rad,38)}
@@ -418,7 +525,7 @@ loadSession();
 authChanged();
 if(SESSION&&!recovering){refreshSession().finally(loadRoster)}else{loadRoster()}
 
-const v=new THREE.Vector3();let lastT=0;
+const v=new THREE.Vector3();let lastT=0,lastRestSec=-1,restDur=60*60*1000;
 (function loop(t){
  ty+=(tyT-ty)*.08;
  const dt=Math.min(.06,lastT?Math.max(0,(t-lastT))/1000:.016);lastT=t;
@@ -434,9 +541,17 @@ const v=new THREE.Vector3();let lastT=0;
    e.g.position.lerp(e.tgt,.05);e.g.rotation.y=Math.sin(t/900+e.home.x)*.15
   }});
  E.forEach(e=>e.g.visible=e.cf<=shown);
+ if(E.some(e=>e.inRest)){
+  const now=Date.now();
+  E.forEach(e=>{if(e.inRest&&e.restUntil<=now)sendHome(e,0)});
+  const left=E.filter(e=>e.inRest);
+  const sec=left.length?Math.ceil((Math.min.apply(null,left.map(e=>e.restUntil))-now)/1000):-1;
+  if(sec!==lastRestSec){lastRestSec=sec;restUI()}
+ }
  setCam();ren.render(scene,cam);
  const w=app.clientWidth,h=app.clientHeight;
  labels.forEach(l=>{
+  if(l.hide){l.e.style.display='none';return}
   if(l.emp){v.copy(l.emp.g.position);v.y+=1.7}else v.copy(l.pos);
   if(!l.emp)v.y+=0;
   const base=l.emp?v:v.clone().setY(l.pos.y);
