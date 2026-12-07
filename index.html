@@ -125,6 +125,22 @@ for(let i=0;i<4;i++){
  box(g,2.2,H-.3,2,0x59627a,1.5,H/2,5.8);box(g,1.5,2.4,.05,0xdfe5f0,1.5,1.3,6.82,{emissive:0x555e70});box(g,.05,2.4,.05,0x2a3140,1.5,1.3,6.86);box(g,.3,.12,.05,0x5cc27a,1.5,2.7,6.85,{emissive:0x5cc27a});
  label(FN[i],new THREE.Vector3(-7.5,H+.2,7),i,'room');
 }
+// لوحة السطح
+{const gy=4*H;
+ const g=new THREE.Group();g.position.y=gy;scene.add(g);
+ const SW=11.5,SH=2.2,RY=.75;
+ const sg2=new THREE.Group();sg2.position.set(4.5,2.3,4.2);sg2.rotation.y=RY;g.add(sg2);
+ box(sg2,SW+.6,SH+.5,.4,0x0f1420,0,0,0);
+ const rt=canvasTex(2048,420,(x,w,h)=>{x.fillStyle='#0f1420';x.fillRect(0,0,w,h);
+  x.strokeStyle='#f5b942';x.lineWidth=10;x.strokeRect(14,14,w-28,h-28);
+  x.fillStyle='#f5b942';x.font='700 250px sans-serif';x.textAlign='center';x.textBaseline='middle';
+  x.fillText('Zainastore',w/2,h/2+6);});
+ [[.21,0],[-.21,Math.PI]].forEach(([z,ry])=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(SW,SH),new THREE.MeshBasicMaterial({map:rt}));p.position.z=z;p.rotation.y=ry;sg2.add(p)});
+ box(sg2,SW+.6,.14,.44,0xf5b942,0,-(SH/2+.18),0);
+ box(sg2,SW+.6,.1,.44,0xf5b942,0,(SH/2+.18),0);
+ box(g,.26,1.3,.26,0x3a4358,-0.2,.65,4.2);box(g,.26,1.3,.26,0x3a4358,9.2,.65,4.2);
+ box(g,11.4,.18,1.1,0x2a3140,4.5,.09,4.2);
+}
 // الدور الأرضي: مول
 {const g=floors[0],y=.1;
  const SHOPS=[{"name":"ساعات رجالي","items":[{"n":"ساعه تومي هيلفيغر رجالي 1791969","p":3400,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/895586f7ec0bbaa3.jpg"},{"n":"هوجو بوس ساعة للرجال 1513578","p":4250,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/616449f60fdd66d9.jpg"},{"n":"ساعة نافي فورس للرجال NF9237-S-BE-S","p":1850,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/05283bdefaa8e6e1.jpg"}]},{"name":"ساعات حريمي","items":[{"n":"ساعه مايكل كورس للنساء MK7267","p":4250,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/328875074867b226.jpg"},{"n":"ساعه جيس للنساء W0851L1","p":4250,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/4a1a456eaa6588e2.jpg"},{"n":"ساعة حريمي من امبوريو أرماني | AR11670","p":4500,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/8a8ba89a0d21fbf8.jpg"}]},{"name":"ساعات فاخرة","items":[{"n":"ساعة فوسيل جاكلين متعددة الوظائف بمراحل القمر ومينا بيضاء من عرق اللؤلؤ وحزام جلدي أخضر للنساء – ES5244","p":5050,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/bde4d73720fd7e60.jpg"},{"n":"ساعة مزراتي للرجال R8873619004","p":5450,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/8c27d81e79527abc.jpg"},{"n":"ساعة مايزراتي للرجال R8873640015","p":5150,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/ecc6db2d24f5fc3e.jpg"}]},{"name":"محافظ وأحزمة","items":[{"n":"محفظه كيلفين كلاين","p":1300,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/29e9a4c65fbb50f1.jpg"},{"n":"محفظة كيلفين كلاين","p":1250,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/8194c190c4c3ab61.jpg"},{"n":"طقم كيلفين كلاين (محفظة + حزام)","p":1500,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/807d0b8afa1c7974.jpg"}]},{"name":"شنط وإكسسوارات","items":[{"n":"طقم تومي هيلفيجر (محفظة + حزام)","p":1850,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/ec1a69c50266ba74.jpg"},{"n":"محفظة تومي هيلفيجر","p":1350,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/981b54f30c375636.jpg"}]}];
@@ -132,12 +148,6 @@ for(let i=0;i<4;i++){
  [-5,5].forEach(x=>{box(g,3,.5,1,0x6b7490,x,y+.25,0);plant(g,x+2,0,y)});
  box(g,2.4,.15,5,0x7c86a3,8,y+.4,3);label('سلّم متحرك',new THREE.Vector3(8,H-.4,3),0,'room');
  label('مول Zainastore',new THREE.Vector3(0,H-.2,-5.8),0,'room');
- const sc=document.createElement('canvas');sc.width=1024;sc.height=256;const sx=sc.getContext('2d'),stx=new THREE.CanvasTexture(sc);
- window.drawSign=function(img){sx.fillStyle='#10131a';sx.fillRect(0,0,1024,256);sx.fillStyle='#f5b942';sx.fillRect(0,236,1024,20);
-  let tx=512;if(img){const hh=190,ww=img.width/img.height*hh;sx.drawImage(img,40,25,ww,hh);tx=60+ww+(1024-60-ww)/2}
-  sx.fillStyle='#fff';sx.font='700 110px sans-serif';sx.textAlign='center';sx.textBaseline='middle';sx.fillText('Zainastore',tx,120);stx.needsUpdate=true};
- window.drawSign(null);
- const sg=new THREE.Mesh(new THREE.PlaneGeometry(10,2.5),new THREE.MeshBasicMaterial({map:stx}));sg.position.set(0,y+1.9,7.1);g.add(sg);
  for(let k=0;k<8;k++){const m=new THREE.Mesh(new THREE.SphereGeometry(.25,8,8),mat(0xcfd6e6));m.position.set(-8+k*2.3,y+.7,2+(k%3));g.add(m)}
 }
 // الدور الثاني: التسويق
