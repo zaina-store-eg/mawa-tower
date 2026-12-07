@@ -77,6 +77,12 @@ function shelf(p,x,z,y,w){box(p,w,2,.4,0xe9edf5,x,y+1,z);for(let i=0;i<4;i++)box
 const texCache={};
 function ptex(url){if(texCache[url])return texCache[url];const t=new THREE.TextureLoader().load(url);t.anisotropy=4;texCache[url]=t;return t}
 function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);return new THREE.CanvasTexture(c)}
+function placeholderTex(){return canvasTex(128,128,(x,w,h)=>{x.fillStyle='#1a2030';x.fillRect(0,0,w,h);x.strokeStyle='#3a4358';x.lineWidth=4;x.strokeRect(6,6,w-12,h-12);x.fillStyle='#5b6478';x.font='700 48px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('—',w/2,h/2+2)})}
+function stockTex(st){return canvasTex(256,64,(x,w,h)=>{const ok=st==='متوفر';x.fillStyle=ok?'#122f1e':'#3a1a1a';x.fillRect(0,0,w,h);x.strokeStyle=ok?'#5cc27a':'#f06a6a';x.lineWidth=4;x.strokeRect(2,2,w-4,h-4);x.fillStyle=ok?'#5cc27a':'#f06a6a';x.font='700 30px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(st,w/2,h/2+2)})}
+function priceTex2(p,old){return canvasTex(256,88,(x,w,h)=>{x.fillStyle='#0d1220';x.fillRect(0,0,w,h);
+ const cur=String(p).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+ if(old>0){const o=String(old).replace(/\B(?=(\d{3})+(?!\d))/g,',');x.fillStyle='#8a93a6';x.font='700 26px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(o,w/2,24);const tw=x.measureText(o).width;x.strokeStyle='#8a93a6';x.lineWidth=3;x.beginPath();x.moveTo(w/2-tw/2-4,24);x.lineTo(w/2+tw/2+4,24);x.stroke();}
+ x.fillStyle='#f5b942';x.font='700 38px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(cur,w/2,old>0?62:44);})}
 function priceTex(p){return canvasTex(256,64,(x,w,h)=>{x.fillStyle='#0d1220';x.fillRect(0,0,w,h);x.fillStyle='#f5b942';x.font='700 34px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(String(p)+' ج.م',w/2,h/2)})}
 function nameTex(t){return canvasTex(512,80,(x,w,h)=>{x.fillStyle='#0b0f16';x.fillRect(0,0,w,h);x.strokeStyle='#f5b942';x.lineWidth=4;x.strokeRect(4,4,w-8,h-8);x.fillStyle='#f5b942';x.font='700 40px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,w/2,h/2)})}
 const sheenTex=canvasTex(128,128,(x,w,h)=>{const gr=x.createLinearGradient(0,h,w,0);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.45,'rgba(255,255,255,.55)');gr.addColorStop(.55,'rgba(255,255,255,.12)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,w,h)});
@@ -92,10 +98,11 @@ function shopfront(g,cx,cz,y,shop){
  shop.items.forEach((it,i)=>{
   const dx=cx+(i-(n-1)/2)*1.05,dz=cz+.1;
   box(g,.72,.52,.5,0x2b3346,dx,y+.26,dz);
-  const pl=new THREE.Mesh(new THREE.PlaneGeometry(.62,.62),new THREE.MeshBasicMaterial({map:ptex(it.i)}));
+  const pl=new THREE.Mesh(new THREE.PlaneGeometry(.62,.62),new THREE.MeshBasicMaterial({map:it.i?ptex(it.i):placeholderTex()}));
   pl.position.set(dx,y+1.05,dz+.27);g.add(pl);
-  const pq=new THREE.Mesh(new THREE.PlaneGeometry(.6,.15),new THREE.MeshBasicMaterial({map:priceTex(it.p)}));
+  const pq=new THREE.Mesh(new THREE.PlaneGeometry(.62,.21),new THREE.MeshBasicMaterial({map:priceTex2(it.p,it.op||0)}));
   pq.position.set(dx,y+.63,dz+.27);g.add(pq);
+  if(it.st){const ps=new THREE.Mesh(new THREE.PlaneGeometry(.5,.12),new THREE.MeshBasicMaterial({map:stockTex(it.st)}));ps.position.set(dx,y+1.45,dz+.27);g.add(ps)}
  });
  const gz=cz+D/2-.02;
  const gp=new THREE.Mesh(new THREE.PlaneGeometry(W-.16,Hh-.22),new THREE.MeshPhongMaterial({color:0xbfe0ff,transparent:true,opacity:.15,shininess:140,specular:0xffffff,side:THREE.DoubleSide,depthWrite:false}));
@@ -111,6 +118,7 @@ function shopfront(g,cx,cz,y,shop){
  sg.position.set(cx,y+Hh+.3,gz+.01);g.add(sg);
 }
 
+const MAWA={};
 const labels=[];
 let restBadge=null;
 function label(html,pos,fl,cls){const e=document.createElement('div');e.className='lbl '+(cls||'');e.innerHTML=html;app.appendChild(e);pos.y+=fl*H;labels.push({e,pos,fl,emp:null});return labels[labels.length-1]}
@@ -143,11 +151,14 @@ for(let i=0;i<4;i++){
 }
 // الدور الأرضي: مول
 {const g=floors[0],y=.1;
+ const shopGroup=new THREE.Group();g.add(shopGroup);
  const SHOPS=[{"name":"ساعات رجالي","items":[{"n":"ساعه تومي هيلفيغر رجالي 1791969","p":3400,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/895586f7ec0bbaa3.jpg"},{"n":"هوجو بوس ساعة للرجال 1513578","p":4250,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/616449f60fdd66d9.jpg"},{"n":"ساعة نافي فورس للرجال NF9237-S-BE-S","p":1850,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/05283bdefaa8e6e1.jpg"}]},{"name":"ساعات حريمي","items":[{"n":"ساعه مايكل كورس للنساء MK7267","p":4250,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/328875074867b226.jpg"},{"n":"ساعه جيس للنساء W0851L1","p":4250,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/4a1a456eaa6588e2.jpg"},{"n":"ساعة حريمي من امبوريو أرماني | AR11670","p":4500,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/8a8ba89a0d21fbf8.jpg"}]},{"name":"ساعات فاخرة","items":[{"n":"ساعة فوسيل جاكلين متعددة الوظائف بمراحل القمر ومينا بيضاء من عرق اللؤلؤ وحزام جلدي أخضر للنساء – ES5244","p":5050,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/bde4d73720fd7e60.jpg"},{"n":"ساعة مزراتي للرجال R8873619004","p":5450,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/8c27d81e79527abc.jpg"},{"n":"ساعة مايزراتي للرجال R8873640015","p":5150,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/ecc6db2d24f5fc3e.jpg"}]},{"name":"محافظ وأحزمة","items":[{"n":"محفظه كيلفين كلاين","p":1300,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/29e9a4c65fbb50f1.jpg"},{"n":"محفظة كيلفين كلاين","p":1250,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/8194c190c4c3ab61.jpg"},{"n":"طقم كيلفين كلاين (محفظة + حزام)","p":1500,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/807d0b8afa1c7974.jpg"}]},{"name":"شنط وإكسسوارات","items":[{"n":"طقم تومي هيلفيجر (محفظة + حزام)","p":1850,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/ec1a69c50266ba74.jpg"},{"n":"محفظة تومي هيلفيجر","p":1350,"i":"https://kbdsqypwcgzolhzwziuo.supabase.co/storage/v1/object/public/products/981b54f30c375636.jpg"}]}];
- SHOPS.forEach((sh,k)=>shopfront(g,-8+k*4,-5.8,y,sh));
+ const drawShops=list=>{while(shopGroup.children.length)shopGroup.remove(shopGroup.children[0]);list.forEach((sh,k)=>shopfront(shopGroup,-8+k*4,-5.8,y,sh))};
+ drawShops(SHOPS);MAWA.drawShops=drawShops;
  [-5,5].forEach(x=>{box(g,3,.5,1,0x6b7490,x,y+.25,0);plant(g,x+2,0,y)});
  box(g,2.4,.15,5,0x7c86a3,8,y+.4,3);label('سلّم متحرك',new THREE.Vector3(8,H-.4,3),0,'room');
- label('مول Zainastore',new THREE.Vector3(0,H-.2,-5.8),0,'room');
+ MAWA.mall=label('مول Zainastore',new THREE.Vector3(0,H-.2,-5.8),0,'room');
+ MAWA.live=label('',new THREE.Vector3(0,H+.7,-5.8),0,'room');MAWA.live.e.style.display='none';MAWA.live.onlyFloor=true;
  for(let k=0;k<8;k++){const m=new THREE.Mesh(new THREE.SphereGeometry(.25,8,8),mat(0xcfd6e6));m.position.set(-8+k*2.3,y+.7,2+(k%3));g.add(m)}
 }
 // الدور الثاني: التسويق
@@ -563,6 +574,70 @@ authChanged();
 if(SESSION&&!recovering){refreshSession().finally(loadRoster)}else{loadRoster()}
 
 const v=new THREE.Vector3();let lastT=0,lastRestSec=-1,restDur=60*60*1000;
+// ===== slice 1: المول يقرأ الكتالوج الحقيقي =====
+const CAT={key:'mawa-catalog-v1',ttl:10*60*1000};
+const SHOP_DEFS=[
+ {name:'ساعات رجالي',q:'kind=eq.watch&gender=eq.men&order=price.desc'},
+ {name:'ساعات حريمي',q:'kind=eq.watch&gender=eq.women&order=price.desc'},
+ {name:'ساعات فاخرة',q:'kind=eq.watch&price=gte.25000&order=price.desc'},
+ {name:'محافظ وأحزمة وشنط',q:'or=(kind.eq.wallet,kind.eq.belt,kind.eq.bag)&order=price.desc'},
+ {name:'عروض',q:'old_price=gt.0&price=lt.25000&order=price.desc'}
+];
+const fmtN=n=>n==null?'—':String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+async function cntQ(path){
+ const r=await fetch(SB+'/rest/v1/'+path,{headers:Object.assign(authHdr({}),{'Prefer':'count=exact','Range':'0-0'})});
+ const cr=r.headers.get('content-range')||'';const v=cr.split('/')[1];
+ return v&&v!=='*'?parseInt(v,10):null;
+}
+function famKey(n){return (n||'').toLowerCase().replace(/[0-9٠-٩]/g,'').replace(/mm|سم|مم/g,'').replace(/[^\p{L}]+/gu,'').slice(0,16)}
+async function fetchLive(){
+ const lists=await Promise.all(SHOP_DEFS.map(d=>api('products?select=id,name,price,old_price,image&active=eq.true&price=gt.0&limit=40&'+d.q)));
+ const allIds=[];lists.forEach(l=>(l||[]).forEach(p=>{if(allIds.indexOf(p.id)<0)allIds.push(p.id)}));
+ const stock={};
+ if(allIds.length){
+  const vs=await api('product_variants?select=product_id,stock&product_id=in.('+allIds.join(',')+')')||[];
+  vs.forEach(v=>{stock[v.product_id]=(stock[v.product_id]||0)+(v.stock||0)});
+ }
+ const usedId={},usedFam={},shops=[];
+ SHOP_DEFS.forEach((d,i)=>{
+  const cand=(lists[i]||[]).filter(p=>!usedId[p.id]);
+  const picked=[],localFam={};
+  [true,false].forEach(wantStock=>{
+   cand.forEach(p=>{
+    if(picked.length>=3)return;
+    if(picked.indexOf(p)>-1)return;
+    const inStock=(stock[p.id]||0)>0;
+    if(inStock!==wantStock)return;
+    const k=famKey(p.name);
+    if(usedFam[k]||localFam[k])return;
+    localFam[k]=1;
+    picked.push(p);
+   });
+  });
+  picked.forEach(p=>{usedId[p.id]=1;usedFam[famKey(p.name)]=1});
+  const items=picked.map(p=>({n:p.name,p:p.price,op:p.old_price||0,i:p.image||'',st:(stock[p.id]>0?'متوفر':'خلص')}));
+  if(items.length)shops.push({name:d.name,items:items});
+ });
+ const res=await Promise.all([cntQ('products?select=id'),cntQ('products?active=eq.true&select=id'),api('products?select=synced_at&order=synced_at.desc&limit=1')]);
+ return {shops:shops,total:res[0],active:res[1],last:(res[2]&&res[2][0]&&res[2][0].synced_at)||null,ts:Date.now()};
+}
+function paintCatalog(d){
+ if(d&&d.shops&&d.shops.length){try{MAWA.drawShops(d.shops)}catch(e){}}
+ if(MAWA.live){
+  if(d&&d.total!=null){
+   const t=new Date(d.last||d.ts),hh=('0'+t.getHours()).slice(-2),mm=('0'+t.getMinutes()).slice(-2);
+   MAWA.live.e.innerHTML='<b>'+fmtN(d.total)+'</b> منتج · <b>'+fmtN(d.active)+'</b> نشط · آخر تحديث '+hh+':'+mm;
+   MAWA.live.e.style.display='';
+  }else{MAWA.live.e.style.display='none'}
+ }
+}
+(function loadCatalog(){
+ let cached=null;
+ try{const raw=sessionStorage.getItem(CAT.key);if(raw){const c=JSON.parse(raw);if(c&&c.ts&&(Date.now()-c.ts)<CAT.ttl)cached=c}}catch(e){}
+ if(cached){paintCatalog(cached);return}
+ fetchLive().then(d=>{if(d.shops.length){paintCatalog(d);try{sessionStorage.setItem(CAT.key,JSON.stringify(d))}catch(e){}}}).catch(()=>{});
+})();
+
 (function loop(t){
  ty+=(tyT-ty)*.08;
  const dt=Math.min(.06,lastT?Math.max(0,(t-lastT))/1000:.016);lastT=t;
@@ -593,6 +668,7 @@ const v=new THREE.Vector3();let lastT=0,lastRestSec=-1,restDur=60*60*1000;
   if(!l.emp)v.y+=0;
   const base=l.emp?v:v.clone().setY(l.pos.y);
   if(l.fl>shown){l.e.style.display='none';return}
+  if(l.onlyFloor&&shown!==l.fl){l.e.style.display='none';return}
   base.project(cam);
   if(base.z>1){l.e.style.display='none';return}
   l.e.style.display='';l.e.style.transform='translate('+((base.x*.5+.5)*w)+'px,'+((-base.y*.5+.5)*h)+'px) translate(-50%,-100%)';
