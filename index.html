@@ -126,8 +126,8 @@ for(let i=0;i<4;i++){
  label(FN[i],new THREE.Vector3(-7.5,H+.2,7),i,'room');
 }
 // لوحة السطح
-{const gy=4*H;
- const g=new THREE.Group();g.position.y=gy;scene.add(g);
+{const gy=H;
+ const g=new THREE.Group();g.position.y=gy;floors[3].add(g);
  const SW=11.5,SH=2.2,RY=.75;
  const sg2=new THREE.Group();sg2.position.set(4.5,2.3,4.2);sg2.rotation.y=RY;g.add(sg2);
  box(sg2,SW+.6,SH+.5,.4,0x0f1420,0,0,0);
