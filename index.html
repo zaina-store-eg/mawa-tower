@@ -466,7 +466,8 @@ function initUI(){
  setInterval(()=>E.forEach(e=>{if(e.sweep&&!meeting)e.tgt=new THREE.Vector3(-9+Math.random()*18,e.home.y,1+Math.random()*4.5)}),3500)}
 // الكاميرا
 let th=.75,ph=1.05,rad=34,ty=5,tyT=5,shown=3,meeting=false;
-function setCam(){cam.position.set(Math.sin(th)*Math.sin(ph)*rad,ty+Math.cos(ph)*rad,Math.cos(th)*Math.sin(ph)*rad);cam.lookAt(0,ty,0)}
+let OX=0,OZ=0;
+function setCam(){cam.position.set(OX+Math.sin(th)*Math.sin(ph)*rad,ty+Math.cos(ph)*rad,OZ+Math.cos(th)*Math.sin(ph)*rad);cam.lookAt(OX,ty,OZ)}
 const cv=ren.domElement,ptr=new Map();let pd=0;
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size==2){const a=[...ptr.values()];pd=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}});
 cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const o=ptr.get(e.pointerId);
@@ -478,7 +479,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();rad=Math.min(60,Math.max(12,r
 
 // الأزرار
 const fb=document.getElementById('floors'),fnm=document.getElementById('fname');
-function show(n){shown=n;floors.forEach((f,i)=>f.visible=i<=n);tyT=n===3?5.2:n*H/2+1.5;fnm.textContent=n===3?'كل الأدوار':FN[n];
+function show(n){shown=n;OX=0;OZ=0;floors.forEach((f,i)=>f.visible=i<=n);tyT=n===3?5.2:n*H/2+1.5;fnm.textContent=n===3?'كل الأدوار':FN[n];
  [...fb.children].forEach(b=>b.classList.toggle('on',+b.dataset.n===n))}
 [3,2,1,0].forEach(n=>{const b=document.createElement('button');b.dataset.n=n;b.textContent=n===3?'كل الأدوار':['الأرضي','الثاني','الثالث'][n];b.onclick=()=>show(n);fb.appendChild(b)});
 if(PREVIEW){const ob=document.createElement('button');ob.textContent='الرابع';ob.onclick=()=>officeView();fb.insertBefore(ob,fb.firstChild)}
@@ -689,7 +690,7 @@ if(PREVIEW){
   placeBoss(p.x,p.z,shown)})}
 function toast(msg){let t=document.getElementById('btoast');if(!t){t=document.createElement('div');t.id='btoast';app.appendChild(t)}t.textContent=msg;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(function(){t.style.opacity=0},2400)}
 function placeBoss(x,z,fl){if(!BOSS)return;BOSS.wp=null;BOSS.delay=0;BOSS.cf=fl;BOSS.g.position.set(x,fl*H+.1,z);BOSS.tgt.set(x,fl*H+.1,z);BOSS.lb.fl=fl;BOSS.g.visible=fl<=shown;toast('زكريا هنا · '+FN[fl])}
-function officeView(){show(3);tyT=3*H+1.0;rad=18;ph=.95;th=4.2;if(BOSS)placeBoss(BOSS.home.x,BOSS.home.z,3)}
+function officeView(){show(3);OX=-6.5;OZ=-3.5;tyT=3*H+.9;rad=12;ph=.95;th=.75;if(BOSS)placeBoss(BOSS.home.x,BOSS.home.z,3)}
 mb.onclick=()=>{meeting?endMeeting():openPicker('meet')};
 rb.onclick=()=>{E.some(e=>e.inRest)?endRest():openPicker('rest')};
 show(3);
