@@ -31,7 +31,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #bubble b{color:var(--acc);display:block;font-size:10px;margin-bottom:2px}
 #bubble::after{content:'';position:absolute;bottom:-7px;left:20px;border:7px solid transparent;border-top-color:var(--acc);border-bottom:0}
 #spk input{flex:1;min-width:0;font:inherit;font-size:13px;background:#222a38;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px}
-#btoast{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);background:rgba(20,33,58,.95);border:1px solid var(--acc);color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:8}
+#btoast{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);background:rgba(20,33,58,.95);border:1px solid var(--acc);color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:8}
 #mlog{position:absolute;inset:8px 8px 8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;display:none;flex-direction:column;gap:8px;overflow:auto;z-index:9}
 #mlog.open{display:flex}
 #mlog .mh{display:flex;justify-content:space-between;align-items:center}
@@ -689,7 +689,7 @@ if(PREVIEW){
   placeBoss(p.x,p.z,shown)})}
 function toast(msg){let t=document.getElementById('btoast');if(!t){t=document.createElement('div');t.id='btoast';app.appendChild(t)}t.textContent=msg;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(function(){t.style.opacity=0},2400)}
 function placeBoss(x,z,fl){if(!BOSS)return;BOSS.wp=null;BOSS.delay=0;BOSS.cf=fl;BOSS.g.position.set(x,fl*H+.1,z);BOSS.tgt.set(x,fl*H+.1,z);BOSS.lb.fl=fl;BOSS.g.visible=fl<=shown;toast('زكريا هنا · '+FN[fl])}
-function officeView(){show(3);tyT=3*H+1.4;rad=16;ph=1.05;th=.75;if(BOSS)placeBoss(BOSS.home.x,BOSS.home.z,3)}
+function officeView(){show(3);tyT=3*H+1.0;rad=18;ph=.95;th=4.2;if(BOSS)placeBoss(BOSS.home.x,BOSS.home.z,3)}
 mb.onclick=()=>{meeting?endMeeting():openPicker('meet')};
 rb.onclick=()=>{E.some(e=>e.inRest)?endRest():openPicker('rest')};
 show(3);
