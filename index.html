@@ -869,7 +869,7 @@ async function catPick(r){
  let stock=0;const cols=[];
  vs.forEach(function(v){stock+=Number(v.stock)||0;[v.strap_color,v.dial_color].forEach(function(c){c=(c||'').trim();if(c&&cols.indexOf(c)<0)cols.push(c)})});
  let t=name;
- if(wt){const Hn=arN(t);let all=true;arN(wt).split(' ').forEach(function(w){if(w&&Hn.indexOf(w)<0)all=false});if(!all)t+=' — '+wt}
+ if(wt){const Hn=arN(t);let all=true;arN(wt).split(' ').forEach(function(w){if(!w)return;if(Hn.indexOf(w)<0&&!(w.length>=4&&Hn.indexOf(w.slice(0,4))>=0))all=false});if(!all)t+=' — '+wt}
  t+='\nالسعر: '+price+' جنيه';
  if(old&&old>price)t+=' (بدل '+old+')';
  t+='\n'+(stock>0?('المتاح: '+stock+' قطعة'):'خلص حاليًا');
