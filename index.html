@@ -805,7 +805,8 @@ const crBtn=mk('button',{textContent:'ردود جاهزة',onclick:function(){cr
 document.querySelectorAll('.bar .row')[1].appendChild(crBtn);
 // ---- رد بموديل من كتالوج المحل ----
 const catKey='mawa_cat_rows_v1';
-let CATL=null,catBusy=false;
+let CATL=null,catBusyAt=0;
+const catBusyNow=function(){return Date.now()-catBusyAt<20000};
 const crSearch=mk('div',{className:'mi'});
 const crq=mk('input',{type:'search',placeholder:'اكتب موديل الساعة أو رقمه… مثال: رولكس ياخت ماستر'});
 crq.style.cssText='width:100%;font:inherit;font-size:13px;background:#0f1115;color:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:6px';
@@ -827,15 +828,13 @@ function arN(s){
 async function catLoad(force){
  if(CATL&&!force)return CATL;
  if(!force){try{const c=JSON.parse(localStorage.getItem(catKey)||'null');if(c&&c.t&&(Date.now()-c.t)<864e5&&Array.isArray(c.r)&&c.r.length){CATL=c.r;return CATL}}catch(e){}}
- const out=[];let off=0;
- for(let i=0;i<8;i++){
-  const rows=await api('products?select=id,name,brand,price,old_price,watch_type,kind&active=eq.true&order=id.asc&limit=1000&offset='+off);
-  if(!rows||!rows.length)break;
-  rows.forEach(function(p){out.push([p.id,p.name||'',p.brand||'',p.price||0,p.old_price||0,p.watch_type||'',p.kind||''])});
-  off+=rows.length;
-  crStat.textContent='بحمّل الكتالوج… '+out.length+' موديل';
-  if(rows.length<1000)break;
- }
+ crStat.textContent='بحمّل الكتالوج…';
+ const sel='products?select=id,name,brand,price,old_price,watch_type,kind&active=eq.true&order=id.asc&limit=1000&offset=';
+ const jobs=[];for(let i=0;i<7;i++)jobs.push(api(sel+(i*1000)).catch(function(){return []}));
+ const parts=await Promise.all(jobs);
+ const out=[];
+ parts.forEach(function(rows){(rows||[]).forEach(function(p){out.push([p.id,p.name||'',p.brand||'',p.price||0,p.old_price||0,p.watch_type||'',p.kind||''])})});
+ crStat.textContent='الكتالوج: '+out.length+' موديل';
  CATL=out;
  try{localStorage.setItem(catKey,JSON.stringify({t:Date.now(),r:out}))}catch(e){}
  return CATL;
@@ -870,7 +869,7 @@ async function catPick(r){
  let stock=0;const cols=[];
  vs.forEach(function(v){stock+=Number(v.stock)||0;[v.strap_color,v.dial_color].forEach(function(c){c=(c||'').trim();if(c&&cols.indexOf(c)<0)cols.push(c)})});
  let t=name;
- if(wt&&arN(t).indexOf(arN(wt))<0)t+=' — '+wt;
+ if(wt){const Hn=arN(t);let all=true;arN(wt).split(' ').forEach(function(w){if(w&&Hn.indexOf(w)<0)all=false});if(!all)t+=' — '+wt}
  t+='\nالسعر: '+price+' جنيه';
  if(old&&old>price)t+=' (بدل '+old+')';
  t+='\n'+(stock>0?('المتاح: '+stock+' قطعة'):'خلص حاليًا');
@@ -889,8 +888,8 @@ async function catPick(r){
 crGo.onclick=async function(){
  const q=crq.value.trim();
  if(!q){crStat.textContent='اكتب اسم الموديل أو رقمه الأول.';return}
- if(catBusy)return;
- catBusy=true;crGo.disabled=true;
+ if(catBusyNow())return;
+ catBusyAt=Date.now();crGo.disabled=true;
  try{
   crStat.textContent=CATL?'بدوّر…':'بحمّل الكتالوج…';
   await catLoad();
@@ -905,10 +904,10 @@ crGo.onclick=async function(){
    crRes.appendChild(b);
   });
  }catch(e){crStat.textContent='مش قادر أجيب الكتالوج دلوقتي. جرّب تاني.'}
- catBusy=false;crGo.disabled=false;
+ catBusyAt=0;crGo.disabled=false;
 };
 crq.addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();crGo.onclick()}});
-crBtn.addEventListener('click',function(){if(crp.classList.contains('open')&&!CATL&&!catBusy){catBusy=true;catLoad().then(function(){catBusy=false;if(crStat.textContent.indexOf('الكتالوج')>=0)crStat.textContent='الكتالوج جاهز — اكتب الموديل.'}).catch(function(){catBusy=false})}});
+crBtn.addEventListener('click',function(){if(crp.classList.contains('open')&&!CATL&&!catBusyNow()){catBusyAt=Date.now();catLoad().then(function(){catBusyAt=0;if(crStat.textContent.indexOf('الكتالوج')>=0)crStat.textContent='الكتالوج جاهز — اكتب الموديل.'}).catch(function(){catBusyAt=0})}});
 // ---- نهاية رد الموديل ----
 
 // ===== نهاية ردود جاهزة =====
