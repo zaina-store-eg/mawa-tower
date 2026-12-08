@@ -541,7 +541,8 @@ function startMeeting(list){
   e.tgt=new THREE.Vector3(e.meet.x,2*H+.1,e.meet.z);
   e.lb.e.innerHTML=stHtml(e,true)});
  document.getElementById('st').innerHTML='الحالة: <b>اجتماع جاري · '+order.length+'</b>';restUI();
- if(PREVIEW){bossEnter();sayUI(true);MREC.open(order.map(e=>e.n));show(2);tyT=2*H+1.4;rad=17;ph=1.15;th=.9}
+ if(PREVIEW)bossEnter();
+ sayUI(true);MREC.open(order.map(e=>e.n));show(2);tyT=2*H+1.4;rad=17;ph=1.15;th=.9
 }
 function endMeeting(){
  meeting=false;mb.textContent='ابدأ اجتماع';show(3);
@@ -552,7 +553,8 @@ function endMeeting(){
   else{e.wp=null;e.tgt=e.home.clone();e.cf=e.fl}
   e.inMeet=false;e.lb.e.innerHTML=stHtml(e,false)});
  document.getElementById('st').innerHTML='الحالة: <b>شغالين</b>';
- if(PREVIEW){bossLeave();sayUI(false);MREC.close()}
+ if(PREVIEW)bossLeave();
+ sayUI(false);MREC.close()
 }
 const fmtLeft=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 function drawRestClock(){
@@ -637,6 +639,7 @@ spkIn.addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDef
 const MREC={id:null,ok:true,
  open:async function(attendees){
   this.id=null;this.ok=true;this.lines=[];this.attendees=(attendees||[]).length;this.lastDecision=null;this.decOk=true;
+  if(!isManager()){this.ok=false;sayUI(true);spkHint.textContent='سجل دخول المدير الأول';return false}
   try{const rows=await api('meetings',{method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify({attendees:attendees||[]})});this.id=(rows&&rows[0]&&rows[0].id)||null}catch(e){this.ok=false}
   sayUI(true);return this.ok},
  state:function(){if(!this.ok)return 'مش قادر أسجل في الداتابيز دلوقتي — الكلام هيتسجل في المتصفح فقط';return this.id?'كلامك بيتسجل في سجل الاجتماعات مع الوقت':'بفتح سجل الاجتماع…'},
@@ -705,7 +708,9 @@ mlgH.append(mk('b',{textContent:'سجل الاجتماعات'}),mk('button',{tex
 const mlgB=mk('div',{});
 mlg.append(mlgH,mlgB);app.appendChild(mlg);
 const logBtn=mk('button',{textContent:'سجل الاجتماعات',onclick:async function(){
- mlg.classList.add('open');mlgB.textContent='بحمّل…';
+ mlg.classList.add('open');
+ if(!isManager()){mlgB.textContent='سجل دخول المدير الأول';return}
+ mlgB.textContent='بحمّل…';
  try{
   const ms=await api('meetings?select=id,started_at,ended_at,attendees&order=started_at.desc&limit=20');
   let ds=[];try{ds=await api('meeting_decisions?select=meeting_id,title,body&limit=50')}catch(e){}
@@ -730,8 +735,8 @@ const logBtn=mk('button',{textContent:'سجل الاجتماعات',onclick:asyn
    box2.append(head,btn,lines);mlgB.appendChild(box2)})}
  catch(e){mlgB.textContent='مش قادر أجيب السجل'}
 }});
+document.querySelectorAll('.bar .row')[1].appendChild(logBtn);
 if(PREVIEW){
- document.querySelectorAll('.bar .row')[1].appendChild(logBtn);
  const homeBtn=mk('button',{textContent:'مكتبي',onclick:function(){officeView()}});
  document.querySelectorAll('.bar .row')[1].appendChild(homeBtn);
  const propBtn=mk('button',{textContent:'اقترح بوست',onclick:function(){proposePost()}});
