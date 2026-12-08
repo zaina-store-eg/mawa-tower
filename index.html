@@ -736,6 +736,74 @@ const logBtn=mk('button',{textContent:'سجل الاجتماعات',onclick:asyn
  catch(e){mlgB.textContent='مش قادر أجيب السجل'}
 }});
 document.querySelectorAll('.bar .row')[1].appendChild(logBtn);
+
+// ===== ردود جاهزة =====
+const crKey='mawa_canned_v1';
+const crSeed=[
+ {t:'السعر',b:'أهلًا بيك في زينا ستور. السعر الموجود في البوست سعر القطعة الواحدة، ولو خدت أكتر من قطعة بنعملك خصم.'},
+ {t:'المقاسات',b:'المقاسات متاحة من S لحد XXL. ابعتلي مقاسك المعتاد وأنا أقولك المتاح.'},
+ {t:'الشحن',b:'بنشحن لكل المحافظات، التوصيل من يومين لـ ٤ أيام عمل، والشحن مجاني للأوردرات فوق ٧٥٠ جنيه.'},
+ {t:'الاستبدال',b:'الاستبدال متاح خلال ١٤ يوم بشرط إن التاج لسه موجود والقطعة متلبستش.'},
+ {t:'تأكيد الأوردر',b:'تمام يا فندم، سجلت الأوردر. فريقنا هيتواصل معاك لتأكيد العنوان وميعاد التسليم.'}
+];
+function crLoad(){try{const r=JSON.parse(localStorage.getItem(crKey)||'null');if(Array.isArray(r))return r}catch(e){}return crSeed.slice()}
+function crSave(a){try{localStorage.setItem(crKey,JSON.stringify(a))}catch(e){}}
+const crStyle=document.createElement('style');
+crStyle.textContent='#crp{position:absolute;inset:8px 8px 8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;display:none;flex-direction:column;gap:8px;overflow:auto;z-index:9}#crp.open{display:flex}#crp .mh{display:flex;justify-content:space-between;align-items:center}#crp .mi{border:1px solid var(--line);border-radius:10px;padding:8px}#crp .mi b{color:var(--acc)}#crp .ln{font-size:12px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}#crp textarea{width:100%;min-height:64px;font:inherit;font-size:12px;background:#0f1115;color:inherit;border:1px solid var(--line);border-radius:8px;padding:6px;margin-top:6px}';
+document.head.appendChild(crStyle);
+const crp=mk('div',{id:'crp'});
+const crH=mk('div',{className:'mh'});
+crH.append(mk('b',{textContent:'ردود جاهزة'}),mk('button',{textContent:'إغلاق',onclick:function(){crp.classList.remove('open')}}));
+const crB=mk('div',{});
+crp.append(crH,crB);app.appendChild(crp);
+function crCopy(text,btn){
+ function done(){btn.textContent='اتنسخ';setTimeout(function(){btn.textContent='انسخ'},1500)}
+ function fb(){const ta=mk('textarea',{});ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){btn.textContent='مش قادر أنسخ'}document.body.removeChild(ta)}
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,fb)}else{fb()}
+}
+function crRender(editIdx,adding){
+ const list=crLoad();crB.innerHTML='';
+ if(!isManager()){const n=mk('div',{className:'ln'});n.textContent='سجل دخول المدير الأول عشان تعدل الردود. النسخ شغال من غير تسجيل.';crB.appendChild(n)}
+ list.forEach(function(item,idx){
+  const box=mk('div',{className:'mi'});
+  const head=mk('div',{});head.innerHTML='<b>'+esc(item.t||'')+'</b>';
+  box.appendChild(head);
+  if(editIdx===idx){
+   const tt=mk('textarea',{style:'min-height:32px'});tt.value=item.t||'';
+   const ta=mk('textarea',{});ta.value=item.b||'';
+   const row=mk('div',{style:'display:flex;gap:8px;margin-top:6px'});
+   row.append(mk('button',{textContent:'حفظ',onclick:function(){const a=crLoad();a[idx]={t:tt.value,b:ta.value};crSave(a);crRender()}}),mk('button',{textContent:'إلغاء',onclick:function(){crRender()}}));
+   box.append(tt,ta,row);
+  }else{
+   const body=mk('div',{className:'ln'});body.textContent=item.b||'';box.appendChild(body);
+   const row=mk('div',{style:'display:flex;gap:8px;margin-top:6px'});
+   const cp=mk('button',{textContent:'انسخ',onclick:function(){crCopy(item.b||'',cp)}});
+   row.appendChild(cp);
+   if(isManager()){
+    row.appendChild(mk('button',{textContent:'تعديل',onclick:function(){crRender(idx)}}));
+    row.appendChild(mk('button',{textContent:'حذف',onclick:function(){const a=crLoad();a.splice(idx,1);crSave(a);crRender()}}));
+   }
+   box.appendChild(row);
+  }
+  crB.appendChild(box);
+ });
+ if(isManager()){
+  if(adding){
+   const box=mk('div',{className:'mi'});
+   const tt=mk('textarea',{style:'min-height:32px'});tt.placeholder='العنوان';
+   const ta=mk('textarea',{});ta.placeholder='نص الرد';
+   const row=mk('div',{style:'display:flex;gap:8px;margin-top:6px'});
+   row.append(mk('button',{textContent:'حفظ',onclick:function(){const a=crLoad();a.push({t:tt.value||'رد',b:ta.value||''});crSave(a);crRender()}}),mk('button',{textContent:'إلغاء',onclick:function(){crRender()}}));
+   box.append(tt,ta,row);crB.appendChild(box);
+  }else{
+   crB.appendChild(mk('button',{textContent:'+ رد جديد',onclick:function(){crRender(-1,true)}}));
+  }
+ }
+}
+crRender();
+const crBtn=mk('button',{textContent:'ردود جاهزة',onclick:function(){crp.classList.toggle('open');if(crp.classList.contains('open'))crRender()}});
+document.querySelectorAll('.bar .row')[1].appendChild(crBtn);
+// ===== نهاية ردود جاهزة =====
 if(PREVIEW){
  const homeBtn=mk('button',{textContent:'مكتبي',onclick:function(){officeView()}});
  document.querySelectorAll('.bar .row')[1].appendChild(homeBtn);
