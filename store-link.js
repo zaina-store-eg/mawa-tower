@@ -32,6 +32,9 @@
     '.mwH{display:flex;justify-content:space-between;align-items:center;gap:8px}',
     '.mwH b{color:var(--acc);font-size:14px}',
     '.mwNote{font-size:11px;color:var(--mut);line-height:1.6}',
+    '.mwWarn{border:1px solid #f06a6a;background:rgba(240,106,106,.10);color:#ffc0c0;border-radius:8px;padding:7px 9px;font-size:11.5px;line-height:1.65}',
+    '.mwOk{border:1px solid #5cc27a;background:rgba(92,194,122,.10);color:#bde8cb;border-radius:8px;padding:7px 9px;font-size:11.5px;line-height:1.65}',
+    'button:disabled{opacity:.45;cursor:not-allowed}',
     '.mwGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}',
     '.mwK{border:1px solid var(--line);border-radius:10px;padding:8px 6px;text-align:center}',
     '.mwK b{display:block;font-size:17px;color:var(--acc)}',
@@ -68,6 +71,12 @@
   }
   function storePost(path, body) {
     return fetch(STORE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, data: j }; }); });
+  }
+  function storePostAuth(path, body) {
+    var h = { 'Content-Type': 'application/json' };
+    if (token()) h['Authorization'] = 'Bearer ' + token();
+    return fetch(STORE + path, { method: 'POST', headers: h, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, data: j }; }); });
   }
   function reason(st, d) {
@@ -330,7 +339,7 @@
       fbRoom.badge.textContent = 'غير متصل';
       authBox(fbBody, 'المحادثات بتيجي من سيرفر المتجر (التوكن على السيرفر بس، مش بيوصل للمتصفح).<br>سجل دخول بحساب المتجر اللي عنده صلاحية «رسايل فيسبوك».', function () { paintFb(); });
       var n = el('div', { className: 'mwNote' });
-      n.textContent = 'البرج مبيبعتش أي رسالة للعميل. بتجهز الرد وتنسخه، والإرسال من لوحة المتجر.';
+      n.textContent = 'البرج بيقرا المحادثات، وبيبعت الرد اللي الموظف بيكتبه بنفسه لما يدوس «ابعت الرد». مفيش إرسال تلقائي.';
       fbBody.appendChild(n);
       return;
     }
@@ -354,7 +363,9 @@
       rows.forEach(function (c) {
         var it = el('div', { className: 'mwItem' });
         var head = el('div', {});
-        head.innerHTML = '<b>' + esc(c.name || c.id) + '</b>' + (c.unread ? ' <span class="mwBadge on">جديد</span>' : '');
+        head.innerHTML = '<b>' + esc(c.name || c.id) + '</b>'
+          + (c.unread ? ' <span class="mwBadge on">جديد</span>' : '')
+          + (c.window_open ? ' <span class="mwBadge on">الرد مفتوح</span>' : ' <span class="mwBadge off">النافذة مقفولة</span>');
         var sub = el('small', {});
         sub.textContent = (c.snippet || '') + (c.updated_time ? ' · ' + hhmm(c.updated_time) : '');
         it.append(head, sub);
@@ -402,24 +413,67 @@
 
       var box = el('div', { className: 'mwItem' });
       box.style.cursor = 'default';
-      var ttl = el('b', { textContent: 'جهّز الرد' });
+      var ttl = el('b', { textContent: 'الرد على العميل' });
+      var open = !!c.window_open;
+      var winNote = el('div', { className: open ? 'mwNote' : 'mwWarn' });
+      winNote.textContent = open
+        ? 'النافذة مفتوحة — ميتا بتسمح بالرد خلال ٢٤ ساعة من آخر رسالة من العميل.'
+        : 'النافذة مقفولة — عدّت ٢٤ ساعة من آخر رسالة من العميل، وميتا مش بتسمح بالرد. الإرسال متعطّل على المحادثة دي؛ تقدر تنسخ الرد وتوصله بطريقة تانية.';
       var sel = el('select', { className: 'mwIn' });
       sel.appendChild(el('option', { value: '', textContent: 'اختار رد جاهز…' }));
       canned().forEach(function (x, i) { sel.appendChild(el('option', { value: String(i), textContent: x.t || ('رد ' + (i + 1)) })); });
       var ta = el('textarea', { className: 'mwTa', placeholder: 'نص الرد…' });
       sel.onchange = function () { var c2 = canned()[+sel.value]; if (c2) ta.value = c2.b || ''; };
-      var copy = el('button', { className: 'go', textContent: 'انسخ الرد' });
+      var send = el('button', { className: 'go', textContent: 'ابعت الرد' });
+      send.disabled = !open;
+      if (!open) send.title = 'النافذة مقفولة';
+      var copy = el('button', { textContent: 'انسخ الرد' });
+      var msg = el('div', { className: 'mwNote' });
+      send.onclick = function () {
+        var t = ta.value.trim();
+        if (!t) { toast('اكتب الرد الأول'); return; }
+        if (!window.confirm('هيتبعت للعميل «' + (c.name || c.id) + '» النص ده زي ما هو؟\n\n' + t)) return;
+        send.disabled = true;
+        msg.className = 'mwNote';
+        msg.textContent = 'بيبعت…';
+        storePostAuth('/api/tower/fb/reply', { conversation: c.id, text: t }).then(function (r) {
+          send.disabled = !open;
+          if (r.status === 200 && r.data && r.data.ok) {
+            var at = new Date().toISOString();
+            msg.className = 'mwOk';
+            msg.textContent = 'اتبعت ✓ · ' + hhmm(at);
+            var d2 = el('div', { className: 'mwMsg me' });
+            d2.innerHTML = '<i>الصفحة · ' + hhmm(at) + '</i>' + esc(t);
+            thread.appendChild(d2);
+            ta.value = ''; sel.value = '';
+            toast('الرسالة اتبعتت');
+            return;
+          }
+          if (r.status === 409) {
+            send.disabled = true;
+            msg.className = 'mwWarn';
+            msg.textContent = (r.data && r.data.detail) || 'النافذة مقفولة — عدّت ٢٤ ساعة من آخر رسالة من العميل، وميتا مش بتسمح بالرد.';
+            return;
+          }
+          msg.className = 'mwWarn';
+          msg.textContent = reason(r.status, r.data) + (r.data && r.data.detail ? ' · ' + r.data.detail : '');
+        }).catch(function () {
+          send.disabled = !open;
+          msg.className = 'mwWarn';
+          msg.textContent = reason(0);
+        });
+      };
       copy.onclick = function () {
         var t = ta.value.trim();
         if (!t) { toast('اكتب الرد الأول'); return; }
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(t).then(function () { toast('اتنسخ · ابعته من لوحة المتجر'); }, function () { fallbackCopy(t); });
+          navigator.clipboard.writeText(t).then(function () { toast('اتنسخ'); }, function () { fallbackCopy(t); });
         } else fallbackCopy(t);
       };
-      function fallbackCopy(t) { ta.select(); try { document.execCommand('copy'); toast('اتنسخ · ابعته من لوحة المتجر'); } catch (e) { toast('انسخ النص يدوي'); } }
+      function fallbackCopy(t) { ta.select(); try { document.execCommand('copy'); toast('اتنسخ'); } catch (e) { toast('انسخ النص يدوي'); } }
       var note = el('div', { className: 'mwNote' });
-      note.textContent = 'الإرسال من لوحة المتجر بس. البرج مبيبعتش للعميل.';
-      box.append(ttl, sel, ta, copy, note, storeLink('افتح المحادثة في لوحة المتجر'));
+      note.textContent = 'النص اللي قدامك هو اللي بيتبعت زي ما هو، بضغطة منك على «ابعت الرد». مفيش توليد ولا إرسال تلقائي.';
+      box.append(ttl, winNote, sel, ta, send, copy, msg, note, storeLink('افتح المحادثة في لوحة المتجر'));
       fbBody.appendChild(box);
     }).catch(function () {
       fbBody.textContent = '';
