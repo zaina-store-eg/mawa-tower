@@ -11,7 +11,6 @@
   var TKEY = 'mawa_store_tok';
   var SKEY = 'mawa_stock_v2';
   var TTL = 10 * 60 * 1000;
-  var CANNED_KEY = 'mawa_canned_v1';
 
   function el(tag, p) { return Object.assign(document.createElement(tag), p || {}); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
@@ -77,6 +76,13 @@
     var h = { 'Content-Type': 'application/json' };
     if (token()) h['Authorization'] = 'Bearer ' + token();
     return fetch(STORE + path, { method: 'POST', headers: h, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, data: j }; }); });
+  }
+  function storeDelete(path) {
+    // السيرفر بيقبل تعديلات JSON بس (حماية من CSRF)، فلازم Content-Type حتى في الحذف.
+    var h = { 'Content-Type': 'application/json' };
+    if (token()) h['Authorization'] = 'Bearer ' + token();
+    return fetch(STORE + path, { method: 'DELETE', headers: h, body: '{}' })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, data: j }; }); });
   }
   function reason(st, d) {
@@ -327,9 +333,67 @@
   var fbBody = fbRoom.body;
   var fbBtn = el('button', { textContent: 'رسايل فيسبوك' });
 
-  function canned() {
-    try { var r = JSON.parse(localStorage.getItem(CANNED_KEY) || 'null'); if (Array.isArray(r) && r.length) return r; } catch (e) {}
-    return [];
+  // الردود الجاهزة بقت في داتابيز المتجر: بتتقرا وتتكتب من اللوحة ومن البرج، وبتظهر على أي جهاز.
+  var cannedRows = [];
+  function canned() { return cannedRows; }
+  function loadCanned() {
+    return storeGet('/api/tower/fb/canned').then(function (r) {
+      cannedRows = (r.status === 200 && r.data && r.data.rows) ? r.data.rows : [];
+      return cannedRows;
+    }).catch(function () { cannedRows = []; return cannedRows; });
+  }
+
+  function cannedRow(c) {
+    var box = el('div', { className: 'mwItem' });
+    box.style.cursor = 'default';
+    var t = el('input', { className: 'mwIn', placeholder: 'اسم الرد' });
+    t.value = c.title || '';
+    var b = el('textarea', { className: 'mwTa', placeholder: 'نص الرد' });
+    b.value = c.body || '';
+    var msg = el('div', { className: 'mwNote' });
+    var save = el('button', { className: 'go', textContent: 'حفظ' });
+    save.onclick = function () {
+      var title = t.value.trim(), body = b.value.trim();
+      if (!title || !body) { toast('اكتب الاسم والنص'); return; }
+      save.disabled = true; msg.className = 'mwNote'; msg.textContent = 'بيحفظ…';
+      storePostAuth('/api/tower/fb/canned', { id: c.id || undefined, title: title, body: body }).then(function (r) {
+        save.disabled = false;
+        if (r.status === 200) { cannedRows = (r.data && r.data.rows) || []; toast('اتحفظ'); openCannedEditor(); return; }
+        msg.className = 'mwWarn'; msg.textContent = reason(r.status, r.data);
+      }).catch(function () { save.disabled = false; msg.className = 'mwWarn'; msg.textContent = reason(0); });
+    };
+    var del = el('button', { textContent: 'حذف' });
+    del.onclick = function () {
+      if (!c.id) { box.remove(); return; }
+      if (!window.confirm('تحذف الرد الجاهز «' + (c.title || '') + '»؟')) return;
+      storeDelete('/api/tower/fb/canned/' + c.id).then(function (r) {
+        if (r.status === 200) { cannedRows = (r.data && r.data.rows) || []; toast('اتحذف'); openCannedEditor(); return; }
+        msg.className = 'mwWarn'; msg.textContent = reason(r.status, r.data);
+      }).catch(function () { msg.className = 'mwWarn'; msg.textContent = reason(0); });
+    };
+    var row = el('div', { className: 'mwRow' });
+    row.append(save, del);
+    box.append(t, b, row, msg);
+    return box;
+  }
+
+  function openCannedEditor() {
+    fbBody.textContent = 'بحمّل الردود الجاهزة…';
+    loadCanned().then(function (rows) {
+      fbBody.textContent = '';
+      fbBody.appendChild(el('button', { textContent: 'رجوع للمحادثات', onclick: paintFb }));
+      var ttl = el('div', { className: 'mwItem' });
+      ttl.style.cursor = 'default';
+      ttl.innerHTML = '<b>الردود الجاهزة</b>';
+      fbBody.appendChild(ttl);
+      var note = el('div', { className: 'mwNote' });
+      note.textContent = 'محفوظة في المتجر، فبتظهر على أي جهاز ولأي موظف عنده صلاحية «رسايل فيسبوك». نفس القايمة اللي في لوحة المتجر.';
+      fbBody.appendChild(note);
+      rows.forEach(function (c) { fbBody.appendChild(cannedRow(c)); });
+      var add = el('button', { className: 'go', textContent: 'إضافة رد جاهز' });
+      add.onclick = function () { fbBody.appendChild(cannedRow({ id: 0, title: '', body: '' })); };
+      fbBody.appendChild(add);
+    });
   }
 
   function paintFb() {
@@ -344,7 +408,8 @@
       return;
     }
     fbBody.textContent = 'بحمّل المحادثات…';
-    storeGet('/api/tower/fb/conversations').then(function (r) {
+    Promise.all([storeGet('/api/tower/fb/conversations'), loadCanned()]).then(function (res) {
+      var r = res[0];
       fbBody.textContent = '';
       if (r.status !== 200) {
         fbRoom.badge.className = 'mwBadge off';
@@ -428,6 +493,7 @@
       send.disabled = !open;
       if (!open) send.title = 'النافذة مقفولة';
       var copy = el('button', { textContent: 'انسخ الرد' });
+      var editCanned = el('button', { textContent: 'تعديل الردود الجاهزة', onclick: openCannedEditor });
       var msg = el('div', { className: 'mwNote' });
       send.onclick = function () {
         var t = ta.value.trim();
@@ -473,7 +539,7 @@
       function fallbackCopy(t) { ta.select(); try { document.execCommand('copy'); toast('اتنسخ'); } catch (e) { toast('انسخ النص يدوي'); } }
       var note = el('div', { className: 'mwNote' });
       note.textContent = 'النص اللي قدامك هو اللي بيتبعت زي ما هو، بضغطة منك على «ابعت الرد». مفيش توليد ولا إرسال تلقائي.';
-      box.append(ttl, winNote, sel, ta, send, copy, msg, note, storeLink('افتح المحادثة في لوحة المتجر'));
+      box.append(ttl, winNote, sel, ta, send, copy, editCanned, msg, note, storeLink('افتح المحادثة في لوحة المتجر'));
       fbBody.appendChild(box);
     }).catch(function () {
       fbBody.textContent = '';
