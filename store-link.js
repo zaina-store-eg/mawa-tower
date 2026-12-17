@@ -486,9 +486,9 @@
         : 'النافذة مقفولة — عدّت ٢٤ ساعة من آخر رسالة من العميل، وميتا مش بتسمح بالرد. الإرسال متعطّل على المحادثة دي؛ تقدر تنسخ الرد وتوصله بطريقة تانية.';
       var sel = el('select', { className: 'mwIn' });
       sel.appendChild(el('option', { value: '', textContent: 'اختار رد جاهز…' }));
-      canned().forEach(function (x, i) { sel.appendChild(el('option', { value: String(i), textContent: x.t || ('رد ' + (i + 1)) })); });
+      canned().forEach(function (x, i) { sel.appendChild(el('option', { value: String(i), textContent: x.title || ('رد ' + (i + 1)) })); });
       var ta = el('textarea', { className: 'mwTa', placeholder: 'نص الرد…' });
-      sel.onchange = function () { var c2 = canned()[+sel.value]; if (c2) ta.value = c2.b || ''; };
+      sel.onchange = function () { var c2 = canned()[+sel.value]; if (c2) ta.value = c2.body || ''; };
       var send = el('button', { className: 'go', textContent: 'ابعت الرد' });
       send.disabled = !open;
       if (!open) send.title = 'النافذة مقفولة';
