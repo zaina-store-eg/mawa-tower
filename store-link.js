@@ -60,6 +60,13 @@
   // ---------- سيرفر المتجر ----------
   function token() { try { return sessionStorage.getItem(TKEY) || ''; } catch (e) { return ''; } }
   function setToken(v) { try { v ? sessionStorage.setItem(TKEY, v) : sessionStorage.removeItem(TKEY); } catch (e) {} }
+  // الصلاحيات بتيجي مع تسجيل الدخول ({token,name,perms}). بنستخدمها نخفي الغرف اللي الحساب مالوش صلاحية عليها.
+  // الحماية الحقيقية على السيرفر: كل نداء بيتشيك على orders / fbmessages.
+  var PKEY = 'mawa_store_perms';
+  function perms() { try { var v = sessionStorage.getItem(PKEY); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function setPerms(a) { try { a ? sessionStorage.setItem(PKEY, JSON.stringify(a)) : sessionStorage.removeItem(PKEY); } catch (e) {} }
+  // مش معروفة (قبل الدخول) => نعرض الغرف كلها عشان يقدر يسجل؛ بعد الدخول بنعرض المسموح بس.
+  function can(room) { var p = perms(); return !p || p.indexOf(room) >= 0; }
 
   function storeGet(path) {
     var h = {};
@@ -129,7 +136,8 @@
       storePost('/api/tower/login', { username: un, password: ps }).then(function (r) {
         go.disabled = false;
         if (r.status === 200 && r.data && r.data.token) {
-          setToken(r.data.token); pw.value = ''; msg.textContent = '';
+          setToken(r.data.token); setPerms(r.data.perms || null); pw.value = ''; msg.textContent = '';
+          paintBar(); probeStaff();
           onDone(r.data);
         } else if (r.status === 401) { msg.textContent = 'اسم المستخدم أو كلمة المرور غلط.'; }
         else if (r.status === 403) { msg.textContent = 'الحساب ده مش مسموح له يدخل البرج.'; }
@@ -286,7 +294,7 @@
         w.style.cursor = 'default';
         w.textContent = reason(r.status, r.data);
         ordBody.appendChild(w);
-        if (r.status === 401) { setToken(''); var b = el('button', { textContent: 'تسجيل دخول تاني' }); b.onclick = paintOrders; ordBody.appendChild(b); }
+        if (r.status === 401) { setToken(''); setPerms(null); paintBar(); var b = el('button', { textContent: 'تسجيل دخول تاني' }); b.onclick = paintOrders; ordBody.appendChild(b); }
         ordBody.appendChild(storeLink('افتح الطلبات في لوحة المتجر'));
         return;
       }
@@ -417,7 +425,7 @@
         var w = el('div', { className: 'mwItem' }); w.style.cursor = 'default';
         w.textContent = reason(r.status, r.data);
         fbBody.appendChild(w);
-        if (r.status === 401) { setToken(''); var b = el('button', { textContent: 'تسجيل دخول تاني' }); b.onclick = paintFb; fbBody.appendChild(b); }
+        if (r.status === 401) { setToken(''); setPerms(null); paintBar(); var b = el('button', { textContent: 'تسجيل دخول تاني' }); b.onclick = paintFb; fbBody.appendChild(b); }
         fbBody.appendChild(storeLink('افتح رسايل فيسبوك في لوحة المتجر'));
         return;
       }
@@ -550,7 +558,153 @@
   }
   fbBtn.onclick = function () { fbRoom.root.classList.add('open'); paintFb(); };
 
+  // ================= الموظفين والصلاحيات (المدير بس) =================
+  // المدير بيضيف/يشيل الموظفين ويحدد مين يفتح الطلبات ومين يرد على رسايل فيسبوك — من جوه البرج.
+  // الشاشة بتعدّل نفس حسابات المتجر وصلاحياتها (orders / fbmessages)؛ السيرفر هو اللي بيسمح ويرفض.
+  // كل الغرف مقفولة على أي حساب لحد ما يفتحها هو من هنا.
+  var permRoom = room('mwPerms', 'الموظفين والصلاحيات', 'مين يشوف إيه');
+  var permBody = permRoom.body;
+  var permBtn = el('button', { textContent: 'الصلاحيات' });
+  var staffRows = null, staffOk = false, staffBusy = false;
+  var ROOM_AR = { orders: 'الطلبات', fbmessages: 'رسايل فيسبوك' };
+
+  function paintPerms() {
+    permBody.textContent = '';
+    if (!staffOk) { permBody.appendChild(el('div', { className: 'mwNote', textContent: 'الشاشة دي للمدير بس.' })); return; }
+    if (!staffRows) { permBody.textContent = 'بحمّل الموظفين…'; return; }
+
+    var ttl = el('div', { className: 'mwItem' });
+    ttl.style.cursor = 'default';
+    ttl.innerHTML = '<b>مين يشوف إيه في البرج</b>';
+    permBody.appendChild(ttl);
+    var note = el('div', { className: 'mwNote' });
+    note.textContent = 'علّم على الغرفة اللي الموظف مسموح له يفتحها. التغيير بيسري على طول: الموظف بيعمل تحديث للصفحة ويشوف اللي مسموح له بس.';
+    permBody.appendChild(note);
+
+    staffRows.forEach(function (u) {
+      var box = el('div', { className: 'mwItem' });
+      box.style.cursor = 'default';
+      var head = el('div', {});
+      head.innerHTML = '<b>' + esc(u.username || ('#' + u.id)) + '</b>' + (u.role === 'manager' ? ' · مدير' : ' · موظف');
+      box.appendChild(head);
+      Object.keys(ROOM_AR).forEach(function (rk) {
+        var row = el('div', { className: 'mwRow' });
+        var cb = el('input', { type: 'checkbox' });
+        cb.checked = (u.perms || []).indexOf(rk) >= 0;
+        cb.disabled = (u.role === 'manager');
+        var lab = el('span', { className: 'mwNote', textContent: ROOM_AR[rk] });
+        cb.onchange = function () {
+          cb.disabled = true;
+          storePostAuth('/api/tower/staff/room', { id: u.id, room: rk, allowed: cb.checked }).then(function (r) {
+            cb.disabled = (u.role === 'manager');
+            if (r.status === 200 && r.data && r.data.rows) { staffRows = r.data.rows; toast('اتحفظ'); paintPerms(); return; }
+            cb.checked = !cb.checked;
+            toast(reason(r.status, r.data));
+          }).catch(function () { cb.disabled = (u.role === 'manager'); cb.checked = !cb.checked; toast(reason(0)); });
+        };
+        row.append(cb, lab);
+        box.appendChild(row);
+      });
+      if (u.role !== 'manager') {
+        var del = el('button', { textContent: 'حذف الموظف' });
+        del.style.marginTop = '6px';
+        del.onclick = function () {
+          if (!window.confirm('تحذف حساب «' + (u.username || '') + '» من المتجر؟ مش هيقدر يدخل البرج ولا المتجر تاني.')) return;
+          del.disabled = true;
+          storeDelete('/api/tower/staff/' + u.id).then(function (r) {
+            del.disabled = false;
+            if (r.status === 200 && r.data && r.data.rows) { staffRows = r.data.rows; toast('اتحذف'); paintPerms(); return; }
+            toast(reason(r.status, r.data));
+          }).catch(function () { del.disabled = false; toast(reason(0)); });
+        };
+        box.appendChild(del);
+      }
+      permBody.appendChild(box);
+    });
+
+    // إضافة موظف
+    var addBox = el('div', { className: 'mwItem' });
+    addBox.style.cursor = 'default';
+    addBox.appendChild(el('b', { textContent: 'إضافة موظف' }));
+    var un = el('input', { className: 'mwIn', placeholder: 'اسم المستخدم', autocomplete: 'off' });
+    var pw = el('input', { className: 'mwIn', type: 'password', placeholder: 'كلمة المرور', autocomplete: 'new-password' });
+    var go = el('button', { className: 'go', textContent: 'إضافة' });
+    var amsg = el('div', { className: 'mwNote' });
+    go.onclick = function () {
+      var u2 = un.value.trim(), p2 = pw.value;
+      if (!u2 || !p2) { amsg.textContent = 'اكتب اسم المستخدم وكلمة المرور.'; return; }
+      go.disabled = true; amsg.className = 'mwNote'; amsg.textContent = 'بيضيف…';
+      storePostAuth('/api/tower/staff', { username: u2, password: p2 }).then(function (r) {
+        go.disabled = false;
+        if (r.status === 200 && r.data && r.data.rows) { staffRows = r.data.rows; toast('اتضاف'); paintPerms(); return; }
+        amsg.className = 'mwWarn'; amsg.textContent = reason(r.status, r.data);
+      }).catch(function () { go.disabled = false; amsg.className = 'mwWarn'; amsg.textContent = reason(0); });
+    };
+    var r1 = el('div', { className: 'mwRow' }); r1.append(un);
+    var r2 = el('div', { className: 'mwRow' }); r2.append(pw, go);
+    addBox.append(r1, r2, amsg);
+    var hint = el('div', { className: 'mwNote' });
+    hint.textContent = 'الحساب الجديد بيدخل بيه الموظف من نفس مكان الدخول ده. الصلاحيات بتتظبط فوق بعد الإضافة.';
+    addBox.appendChild(hint);
+    permBody.appendChild(addBox);
+
+    var foot = el('div', { className: 'mwRow' });
+    foot.append(el('button', { textContent: 'تحديث', onclick: loadStaff }), storeLink('موظفين المتجر'));
+    permBody.appendChild(foot);
+  }
+
+  function loadStaff() {
+    if (staffBusy) return;
+    staffBusy = true;
+    permBody.textContent = 'بحمّل الموظفين…';
+    storeGet('/api/tower/staff').then(function (r) {
+      staffBusy = false;
+      if (r.status === 200 && r.data && r.data.rows) { staffOk = true; staffRows = r.data.rows; paintPerms(); paintBar(); return; }
+      staffOk = false; staffRows = null;
+      permBody.textContent = '';
+      var w = el('div', { className: 'mwItem' });
+      w.style.cursor = 'default';
+      w.textContent = reason(r.status, r.data);
+      permBody.appendChild(w);
+      paintBar();
+    }).catch(function () { staffBusy = false; staffOk = false; permBody.textContent = reason(0); paintBar(); });
+  }
+  permBtn.onclick = function () { permRoom.root.classList.add('open'); loadStaff(); };
+
+  // الشاشة بتظهر للمدير بس: بنسأل السيرفر مرة واحدة بعد الدخول.
+  function probeStaff() {
+    if (!token()) { staffOk = false; staffRows = null; paintBar(); return; }
+    storeGet('/api/tower/staff').then(function (r) {
+      staffOk = !!(r.status === 200 && r.data && r.data.rows);
+      staffRows = staffOk ? r.data.rows : null;
+      paintBar();
+    }).catch(function () { staffOk = false; paintBar(); });
+  }
+
   // ---------- الأزرار في الشريط السفلي ----------
+  // الغرف بتظهر حسب صلاحية الحساب اللي داخل. قبل الدخول بنعرضها كلها عشان يقدر يسجل.
   var bar = document.querySelector('.bar');
-  if (bar) { var row = el('div', { className: 'row' }); row.append(stockBtn, ordBtn, fbBtn); bar.appendChild(row); }
+  var barRow = null;
+  function paintBar() {
+    if (!barRow) return;
+    barRow.textContent = '';
+    barRow.append(stockBtn);
+    if (can('orders')) barRow.append(ordBtn);
+    if (can('fbmessages')) barRow.append(fbBtn);
+    if (staffOk) barRow.append(permBtn);
+  }
+  if (bar) { barRow = el('div', { className: 'row' }); bar.appendChild(barRow); paintBar(); }
+
+  // ---------- إخفاء «ردود جاهزة» القديمة (المحفوظة في المتصفح) ----------
+  // الردود بقت في داتابيز المتجر وبتتقرا وتتكتب من غرفة «رسايل فيسبوك».
+  // الكود القديم زي ما هو — الزرار بس مخفي، مفيش أي حذف.
+  try {
+    var legacyBtns = document.querySelectorAll('button');
+    for (var bi = 0; bi < legacyBtns.length; bi++) {
+      if ((legacyBtns[bi].textContent || '').trim() === 'ردود جاهزة') {
+        legacyBtns[bi].style.display = 'none';
+        legacyBtns[bi].setAttribute('data-legacy-hidden', '1');
+      }
+    }
+  } catch (e) {}
 })();
