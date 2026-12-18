@@ -578,7 +578,7 @@
     ttl.innerHTML = '<b>مين يشوف إيه في البرج</b>';
     permBody.appendChild(ttl);
     var note = el('div', { className: 'mwNote' });
-    note.textContent = 'علّم على الغرفة اللي الموظف مسموح له يفتحها. التغيير بيسري على طول: الموظف بيعمل تحديث للصفحة ويشوف اللي مسموح له بس.';
+    note.textContent = 'علّم على الغرفة اللي الموظف مسموح له يفتحها. التغيير بيسري على طول على السيرفر. الموظف بيعمل تحديث للصفحة، ولو لسه شايف غرفة قديمة يقفل التاب ويفتحه ويسجل دخول تاني.';
     permBody.appendChild(note);
 
     staffRows.forEach(function (u) {
@@ -694,6 +694,14 @@
     if (staffOk) barRow.append(permBtn);
   }
   if (bar) { barRow = el('div', { className: 'row' }); bar.appendChild(barRow); paintBar(); }
+
+  // تحديث الصلاحيات عند فتح الصفحة من غير تسجيل دخول تاني (لو السيرفر بيوفر /api/tower/me).
+  function refreshPerms() {
+    storeGet('/api/tower/me').then(function (r) {
+      if (r.status === 200 && r.data && r.data.perms) { setPerms(r.data.perms); paintBar(); }
+    }).catch(function () {});
+  }
+  if (token()) { refreshPerms(); probeStaff(); }
 
   // ---------- إخفاء «ردود جاهزة» القديمة (المحفوظة في المتصفح) ----------
   // الردود بقت في داتابيز المتجر وبتتقرا وتتكتب من غرفة «رسايل فيسبوك».
