@@ -7,7 +7,7 @@
 
   var STORE = 'https://zaina-store-production.up.railway.app';
   var SB = 'https://kbdsqypwcgzolhzwziuo.supabase.co';
-  var SBK = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtiZHNxeXB3Y2d6b2xoend6aXVvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1OTUzNTIsImV4cCI6MjExMjE3MTM1Mn0.rK-_1KlH6wuJXXrHqDHXEmOvs6n07Oaskroy1kLKElw';
+  var SBK = 'sb_publishable_UNCKCGDoWFiKBD6xf2XEzw_ZIACz9mm';
   var TKEY = 'mawa_store_tok';
   var SKEY = 'mawa_stock_v2';
   var TTL = 10 * 60 * 1000;
